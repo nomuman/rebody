@@ -9,12 +9,15 @@ struct TodayView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                header
-                durationChooser
+            VStack(alignment: .leading, spacing: 18) {
+                if !store.shouldRestToday {
+                    header
+                    durationChooser
+                }
                 recommendationCard
-                coachCard
-                stateCard
+                if !store.shouldRestToday {
+                    coachCard
+                }
                 weeklyCard
                 futureCard
             }
@@ -22,8 +25,9 @@ struct TodayView: View {
             .padding(.vertical, 18)
         }
         .background(Color(uiColor: .systemBackground))
-        .navigationTitle("今日")
-        .task {
+        .navigationTitle("Re:Body")
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: store.dailyState) {
             await store.refreshCoachMessage()
         }
         .toolbar {
@@ -56,35 +60,35 @@ struct TodayView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(greeting)
-                .font(AppFont.regular(15, relativeTo: .subheadline))
-                .foregroundStyle(.secondary)
-            Text(store.completedToday ? "今日の一歩を完了" : "今日の一歩")
+        VStack(alignment: .leading, spacing: 8) {
+            Text(store.completedToday ? "今日のトレーニング完了" : "今日のトレーニング")
                 .font(AppFont.extraBold(26, relativeTo: .title))
-                .foregroundStyle(.primary)
-            Text(store.completedToday ? "完璧よりも、戻ってこられることが変化をつくります。" : "魅力と能力は、今日の一回から")
-                .font(AppFont.regular(15, relativeTo: .body))
-                .foregroundStyle(.secondary)
+
+            Button {
+                showingState = true
+            } label: {
+                Label(stateSummary, systemImage: "slider.horizontal.3")
+                    .font(AppFont.bold(15, relativeTo: .body))
+                    .multilineTextAlignment(.leading)
+                    .frame(minHeight: 44)
+            }
+            .accessibilityLabel("目的・体調を変える")
+            .accessibilityValue(stateSummary)
         }
     }
 
     private var durationChooser: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeading("今日は何分？", subtitle: "選んだ時間に合わせてメニューを組みます")
+            SectionHeading("今日は何分？")
 
             HStack(spacing: 8) {
-                durationOption(minutes: 2, title: "2分", subtitle: "まず一歩")
-                durationOption(minutes: 10, title: "10分", subtitle: "土台づくり")
-                durationOption(minutes: 15, title: "15分以上", subtitle: "しっかり")
+                durationOption(minutes: 2, title: "2分", subtitle: "1周")
+                durationOption(minutes: 10, title: "10分", subtitle: "2周")
+                durationOption(minutes: 15, title: "15分以上", subtitle: "3周")
             }
 
-            if store.shouldRestToday {
-                Label("痛みがあるため、今日は休む提案です", systemImage: "pause.circle")
-                    .font(AppFont.regular(13, relativeTo: .caption))
-                    .foregroundStyle(.secondary)
-            } else if store.dailyState.energy == .low && selectedDuration > 2 {
-                Label("疲れが強い日は、身体に合わせて短く調整します", systemImage: "heart.text.square")
+            if store.dailyState.energy == .low && selectedDuration > 2 {
+                Label("疲れている日のおすすめは2分です", systemImage: "heart.text.square")
                     .font(AppFont.regular(13, relativeTo: .caption))
                     .foregroundStyle(.secondary)
             }
@@ -108,7 +112,7 @@ struct TodayView: View {
             .foregroundStyle(isSelected ? .white : .primary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 11)
-            .background(isSelected ? AppColor.accent : Color(uiColor: .tertiarySystemBackground))
+            .background(isSelected ? AppColor.buttonFill : Color(uiColor: .tertiarySystemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -131,9 +135,9 @@ struct TodayView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("魅力と能力を更新する")
+                    Text("目的別のメニュー")
                         .font(AppFont.bold(18, relativeTo: .headline))
-                    Text("お腹・胸・腕・動ける力は、今日の一回から")
+                    Text("お腹、胸と腕、脚と体幹、全身")
                         .font(AppFont.regular(14, relativeTo: .subheadline))
                         .foregroundStyle(.secondary)
                 }
@@ -147,18 +151,6 @@ struct TodayView: View {
         .buttonStyle(.plain)
         .cardSurface()
         .accessibilityHint("未来の自分のイメージを表示します")
-    }
-
-    private var stateCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionHeading("今日の狙いと条件", subtitle: stateSummary)
-
-            Button("目的・体調を変える") {
-                showingState = true
-            }
-            .buttonStyle(SecondaryButtonStyle())
-        }
-        .cardSurface()
     }
 
     private var coachCard: some View {
@@ -183,7 +175,7 @@ struct TodayView: View {
                 .font(AppFont.regular(15, relativeTo: .body))
                 .foregroundStyle(.primary)
 
-            Text(store.coachSource == .onDevice ? "このiPhone内で、今日の状態と最近の一歩をもとにしています" : "今日の状態から、すぐできる一歩を提案しています")
+            Text(store.coachSource == .onDevice ? "今日の体調と最近の記録から、このiPhoneで作りました" : "今日の体調に合わせたヒントです")
                 .font(AppFont.regular(12, relativeTo: .caption))
                 .foregroundStyle(.secondary)
         }
@@ -216,24 +208,16 @@ struct TodayView: View {
                     .font(AppFont.regular(13, relativeTo: .caption))
                     .foregroundStyle(.secondary)
             } else {
-                HStack {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("今日のアップデート")
-                            .font(AppFont.regular(14, relativeTo: .subheadline))
-                            .foregroundStyle(.secondary)
-                        Text(store.recommendedPlan.title)
-                            .font(AppFont.bold(20, relativeTo: .title3))
-                        Text("\(store.recommendedPlan.type.durationLabel) · \(store.recommendedPlan.format)")
-                            .font(AppFont.bold(14, relativeTo: .subheadline))
-                            .foregroundStyle(AppColor.accent)
-                        Text(store.recommendedPlan.subtitle)
-                            .font(AppFont.regular(14, relativeTo: .subheadline))
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text(store.recommendedPlan.type.durationLabel)
-                        .font(AppFont.extraBold(24, relativeTo: .title2))
+                let plan = store.recommendedPlan
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(plan.format)
+                        .font(AppFont.bold(14, relativeTo: .subheadline))
                         .foregroundStyle(AppColor.accent)
+                    Text(plan.title)
+                        .font(AppFont.bold(21, relativeTo: .title3))
+                    Text(plan.exercises.map(\.name).joined(separator: "、"))
+                        .font(AppFont.regular(15, relativeTo: .body))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Button {
@@ -252,11 +236,11 @@ struct TodayView: View {
             ProgressRing(progress: min(Double(store.completedThisWeek) / 3, 1))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(store.completedToday ? "今日の一歩を記録しました" : "今週の一歩")
+                Text(store.completedToday ? "今日の運動を記録しました" : "今週の運動")
                     .font(AppFont.bold(17, relativeTo: .headline))
                 Text("\(store.completedThisWeek) / 3回")
                     .font(AppFont.extraBold(25, relativeTo: .title2))
-                    Text("週3回を目安に、更新できた日を数えます")
+                Text("メニューを最後まで終えると1回に数えます")
                     .font(AppFont.regular(13, relativeTo: .caption))
                     .foregroundStyle(.secondary)
             }
@@ -264,31 +248,8 @@ struct TodayView: View {
         .cardSurface()
     }
 
-    private var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        switch hour {
-        case 5..<12:
-            return "おはようございます"
-        case 12..<18:
-            return "午後も無理なく"
-        default:
-            return "今日もおつかれさまです"
-        }
-    }
-
     private var stateSummary: String {
-        "\(store.dailyState.focus.title) · \(availableTimeLabel) · \(store.dailyState.energy.title) · \(store.dailyState.bodyStatus.title)"
-    }
-
-    private var availableTimeLabel: String {
-        switch store.dailyState.availableMinutes {
-        case ...2:
-            return "2分"
-        case 3..<15:
-            return "10分"
-        default:
-            return "15分以上"
-        }
+        "\(store.dailyState.focus.title) · \(store.dailyState.energy.title) · \(store.dailyState.bodyStatus.title)　変更"
     }
 
     private var selectedDuration: Int {
@@ -306,9 +267,6 @@ struct TodayView: View {
         var state = store.dailyState
         state.availableMinutes = minutes
         store.updateDailyState(state)
-        Task {
-            await store.refreshCoachMessage(force: true)
-        }
     }
 }
 

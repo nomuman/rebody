@@ -7,21 +7,21 @@ struct ProgressViewScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                SectionHeading("記録", subtitle: "魅力と能力を更新できた回数を見ます")
+                SectionHeading("記録", subtitle: "最後まで終えたメニューの回数です")
 
                 VStack(spacing: 16) {
-                    metric(title: "今週できたこと", value: "\(store.completedThisWeek)回", detail: "週3回を目安に")
-                    metric(title: "これまでの一歩", value: "\(store.totalCompleted)回", detail: "2分の日も含みます")
+                    metric(title: "今週の運動", value: "\(store.completedThisWeek)回", detail: "週3回を目安に")
+                    metric(title: "累計", value: "\(store.totalCompleted)回", detail: "2分の日も含みます")
                     metric(title: "次にできること", value: nextActionValue, detail: store.completedToday ? "今日はもう十分" : "迷ったらここから")
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("魅力と能力")
+                    Text("次のメニューを選ぶ")
                         .font(AppFont.bold(20, relativeTo: .title3))
-                    Text("見た目の変化には時間がかかります。まずは、お腹・胸・腕・動ける力を更新できた日を記録します。")
+                    Text("「今日」で目的と体調の欄をタップすると、鍛えたい部位を選べます。")
                         .font(AppFont.regular(15, relativeTo: .body))
                         .foregroundStyle(.secondary)
-                    Button("更新したい未来を見る") {
+                    Button("目的別のメニューを見る") {
                         showingFuture = true
                     }
                     .buttonStyle(SecondaryButtonStyle())
@@ -30,7 +30,7 @@ struct ProgressViewScreen: View {
             }
             .padding(20)
         }
-        .navigationTitle("変化")
+        .navigationTitle("運動記録")
         .sheet(isPresented: $showingFuture) {
             FutureScenarioSheet()
         }

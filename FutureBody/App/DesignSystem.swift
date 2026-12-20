@@ -1,9 +1,14 @@
 import SwiftUI
 
 enum AppColor {
-    static let accent = Color(red: 0.13, green: 0.36, blue: 0.32)
-    static let accentSoft = Color(red: 0.90, green: 0.95, blue: 0.93)
-    static let warm = Color(red: 0.96, green: 0.83, blue: 0.65)
+    static let buttonFill = Color(red: 0.13, green: 0.36, blue: 0.32)
+    static let accent = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.56, green: 0.88, blue: 0.80, alpha: 1)
+            : UIColor(red: 0.13, green: 0.36, blue: 0.32, alpha: 1)
+    })
+    static let accentSoft = accent.opacity(0.12)
+    static let warm = Color.orange
     static let positive = Color(red: 0.18, green: 0.55, blue: 0.38)
 }
 
@@ -43,7 +48,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(AppColor.accent.opacity(configuration.isPressed ? 0.78 : 1))
+            .background(AppColor.buttonFill.opacity(configuration.isPressed ? 0.78 : 1))
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)

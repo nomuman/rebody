@@ -7,26 +7,21 @@ struct FutureScenarioSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("魅力と能力を更新する")
-                            .font(AppFont.extraBold(32, relativeTo: .largeTitle))
-                        Text("見た目だけでも、体力だけでもない。自分の身体をもう一度好きになるために。")
-                            .font(AppFont.regular(16, relativeTo: .body))
-                            .foregroundStyle(.secondary)
-                    }
+                    Text("どこを鍛えたいですか？")
+                        .font(AppFont.extraBold(27, relativeTo: .title))
 
-                    scenario(title: "お腹まわりが整う未来", detail: "Tシャツ姿の自分を、今より好きになる", color: AppColor.accentSoft, icon: "tshirt")
-                    scenario(title: "胸と腕に存在感が出る未来", detail: "細い腕・薄い胸を、少しずつ変えていく", color: Color(uiColor: .secondarySystemBackground), icon: "figure.strengthtraining.functional")
-                    scenario(title: "動く・支える力が上がる未来", detail: "テニスや子どもの抱っこが、少し軽くなる", color: Color(uiColor: .tertiarySystemBackground), icon: "figure.run")
-                    scenario(title: "再開できる自分が残る未来", detail: "忙しい日も、2分から戻ってこられる", color: AppColor.warm.opacity(0.35), icon: "arrow.uturn.forward")
+                    scenario(title: "お腹まわり", detail: "体幹を使う動きに、上半身や脚の種目を組み合わせます。", color: AppColor.accentSoft, icon: "tshirt")
+                    scenario(title: "胸と腕", detail: "腕立て伏せなど、手で身体を支える種目が中心です。", color: Color(uiColor: .secondarySystemBackground), icon: "figure.strengthtraining.functional")
+                    scenario(title: "脚と体幹", detail: "しゃがむ動きや片脚で支える動きを取り入れます。", color: Color(uiColor: .tertiarySystemBackground), icon: "figure.run")
+                    scenario(title: "全身", detail: "上半身と下半身をバランスよく使います。", color: AppColor.warm.opacity(0.35), icon: "figure.walk")
 
-                        Text("未来を決める必要はありません。今日は、変えたいところから一歩だけ選びます。")
+                    Text("「今日」で目的と体調の欄をタップして選べます。")
                         .font(AppFont.regular(14, relativeTo: .subheadline))
                         .foregroundStyle(.secondary)
                 }
                 .padding(20)
             }
-            .navigationTitle("未来の選択肢")
+            .navigationTitle("目的別のメニュー")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
