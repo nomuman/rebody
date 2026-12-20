@@ -2,228 +2,283 @@ import SwiftUI
 
 struct WorkoutPlayerView: View {
     let plan: WorkoutPlan
+    let openLog: () -> Void
     @EnvironmentObject private var store: WorkoutStore
     @Environment(\.dismiss) private var dismiss
-    @State private var currentIndex = 0
-    @State private var currentRound = 0
     @State private var completed = false
-    @State private var showingExitConfirmation = false
-
-    private var currentExercise: Exercise {
-        plan.exercises[currentIndex]
-    }
+    @State private var showingExit = false
 
     var body: some View {
         NavigationStack {
             Group {
                 if completed {
-                    completionView
+                    completion
+                } else if !store.shouldRestToday, let session = store.inProgress, let exercise = session.exercise {
+                    workout(session, exercise)
+                        .id(session.position)
+                        .interactiveDismissDisabled()
                 } else {
-                    exerciseView
+                    ContentUnavailableView {
+                        Label("トレーニングを停止しました", systemImage: "pause.circle")
+                    } actions: {
+                        Button("今日に戻る") { dismiss() }
+                    }
                 }
             }
-            .navigationTitle(plan.title)
+            .navigationTitle(completed ? "完了" : "\(plan.focus.title)・\(plan.type.durationLabel)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if !completed {
+                if !completed && store.inProgress != nil {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("中断") {
-                            showingExitConfirmation = true
-                        }
+                        Button("中断") { showingExit = true }
                     }
                 }
             }
-            .alert("トレーニングを中断しますか？", isPresented: $showingExitConfirmation) {
-                Button("続ける", role: .cancel) {}
-                Button("中断する", role: .destructive) {
+            .confirmationDialog("今の種目から再開できます", isPresented: $showingExit, titleVisibility: .visible) {
+                Button("後で続ける") { dismiss() }
+                Button("破棄して終了", role: .destructive) {
+                    store.discardWorkout()
                     dismiss()
                 }
+                Button("運動に戻る", role: .cancel) {}
             } message: {
-                Text("ここまでの内容は記録されません。")
+                Text("途中の運動は完了回数に含みません。タイマーは開き直すと最初に戻ります。")
             }
         }
     }
 
-    private var exerciseView: some View {
+    private func workout(_ session: WorkoutSession, _ exercise: Exercise) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                progressHeader
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("このメニューの進め方")
-                        .font(AppFont.bold(17, relativeTo: .headline))
-                    Text("\(plan.format)。指定回数をゆっくり行い、最後に2〜3回できそうな余裕を残します。痛みが出たら中止してください。")
-                        .font(AppFont.regular(14, relativeTo: .subheadline))
-                        .foregroundStyle(.secondary)
-                }
-                .cardSurface()
-
-                VStack(spacing: 14) {
-                    Image(systemName: currentExercise.systemImage)
-                        .font(.system(size: 64, weight: .medium))
-                        .foregroundStyle(AppColor.accent)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 128)
-                        .background(AppColor.accentSoft)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(currentExercise.name)
-                            .font(AppFont.extraBold(29, relativeTo: .largeTitle))
-                        Text(currentExercise.detail)
-                            .font(AppFont.regular(16, relativeTo: .body))
-                            .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 19) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(plan.rounds == 1 ? "今日のメニュー" : "\(session.round)周目（全\(plan.rounds)周）")
+                        Spacer()
+                        Text("種目 \(session.position + 1) / \(session.total)")
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .cardSurface()
-
-                HStack(spacing: 12) {
-                    Label("効かせる場所", systemImage: "scope")
-                        .font(AppFont.regular(14, relativeTo: .subheadline))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text(currentExercise.purpose)
-                        .font(AppFont.bold(17, relativeTo: .headline))
-                        .foregroundStyle(AppColor.accent)
-                }
-                .cardSurface()
-
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("やり方")
-                        .font(AppFont.bold(20, relativeTo: .title3))
-
-                    ForEach(Array(currentExercise.steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .top, spacing: 12) {
-                            Text("\(index + 1)")
-                                .font(AppFont.bold(14, relativeTo: .subheadline))
-                                .foregroundStyle(.white)
-                                .frame(width: 26, height: 26)
-                                .background(AppColor.buttonFill)
-                                .clipShape(Circle())
-
-                            Text(step)
-                                .font(AppFont.regular(15, relativeTo: .body))
-                                .fixedSize(horizontal: false, vertical: true)
+                    .font(AppFont.bold(14, relativeTo: .subheadline))
+                    .foregroundStyle(AppColor.caption)
+                    HStack(spacing: 4) {
+                        ForEach(0..<session.total, id: \.self) { step in
+                            Capsule()
+                                .fill(step < session.position ? AppColor.accent :
+                                        (step == session.position ? AppColor.warm : AppColor.accentSoft))
+                                .frame(height: 6)
                         }
                     }
-
-                    Divider()
-
-                    Label {
-                        Text(currentExercise.keyPoint)
-                            .font(AppFont.regular(14, relativeTo: .subheadline))
-                    } icon: {
-                        Image(systemName: "lightbulb.fill")
-                            .foregroundStyle(AppColor.warm)
-                    }
+                    .accessibilityHidden(true)
                 }
-                .cardSurface()
 
-                HStack {
-                    Text("目標回数・時間")
-                        .font(AppFont.regular(15, relativeTo: .body))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text(currentExercise.target)
-                        .font(AppFont.extraBold(24, relativeTo: .title2))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(exercise.name)
+                        .font(AppFont.extraBold(28))
+                        .accessibilityAddTraits(.isHeader)
+                    Label(exercise.purpose, systemImage: exercise.systemImage)
+                        .font(AppFont.regular(15))
+                        .foregroundStyle(AppColor.caption)
+                }
+
+                if let seconds = exercise.secondsPerSide {
+                    SideTimer(seconds: seconds, paused: showingExit)
+                } else {
+                    HStack {
+                        Text("目標")
+                            .font(AppFont.bold(16))
+                        Spacer()
+                        Text(exercise.target)
+                            .font(AppFont.extraBold(28, relativeTo: .title))
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(AppColor.accent)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 13)
+                    .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 16))
+                    .accessibilityElement(children: .combine)
+                }
+                directions(exercise)
+                if let next = session.nextExercise {
+                    Divider()
+                    Text("次は \(next.name)　\(next.target)")
+                        .font(AppFont.bold(15))
                         .foregroundStyle(AppColor.accent)
                 }
-                .cardSurface()
-
-                Button {
-                    advance()
-                } label: {
-                    Text(advanceButtonTitle)
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.top, 2)
+                Text("余裕を残せる回数で止めてください。痛みや違和感が出たら中止しましょう。")
+                    .font(AppFont.regular(14, relativeTo: .subheadline))
+                    .foregroundStyle(AppColor.caption)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 14)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemBackground))
-    }
-
-    private var progressHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("ラウンド \(currentRound + 1) / \(plan.rounds)")
-                        .font(AppFont.bold(14, relativeTo: .subheadline))
-                    Text("種目 \(currentIndex + 1) / \(plan.exercises.count)")
-                        .font(AppFont.regular(12, relativeTo: .caption))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(plan.type.durationLabel)
-                    .font(AppFont.bold(14, relativeTo: .subheadline))
-                    .foregroundStyle(AppColor.accent)
-            }
-
-            HStack {
-                Text("違和感が出たら、やめて大丈夫")
-                    .font(AppFont.regular(12, relativeTo: .caption))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("合計 \(plan.rounds * plan.exercises.count)種目")
-                    .font(AppFont.regular(12, relativeTo: .caption))
-                    .foregroundStyle(.secondary)
-            }
-
-            ProgressView(value: Double(currentRound * plan.exercises.count + currentIndex + 1), total: Double(plan.rounds * plan.exercises.count))
-                .tint(AppColor.accent)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            controls(session)
         }
     }
 
-    private var completionView: some View {
-        VStack(spacing: 24) {
-            Spacer()
-
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 76))
-                .foregroundStyle(AppColor.positive)
-
-            VStack(spacing: 8) {
-                Text("運動を記録しました")
-                    .font(AppFont.extraBold(27, relativeTo: .title))
-                    .multilineTextAlignment(.center)
-                Text("\(plan.type.durationLabel)のメニューを\(plan.rounds)周終えました。")
-                    .font(AppFont.regular(16, relativeTo: .body))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+    private func directions(_ exercise: Exercise) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("やり方")
+                .font(AppFont.bold(19))
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(exercise.steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 13) {
+                    Text("\(index + 1)")
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(AppColor.accent)
+                        .accessibilityHidden(true)
+                    Text(step)
+                        .font(AppFont.regular(16))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            Label {
+                Text(exercise.keyPoint)
+                    .font(AppFont.bold(15))
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "lightbulb")
+            }
+            .foregroundStyle(AppColor.accent)
+        }
+    }
 
-            Spacer()
-
-            Button("閉じる") {
-                dismiss()
+    private func controls(_ session: WorkoutSession) -> some View {
+        HStack(spacing: 12) {
+            if session.position > 0 {
+                Button { store.previous(from: session) } label: {
+                    Image(systemName: "chevron.left")
+                        .frame(width: 48, height: 48)
+                        .background(AppColor.accentSoft, in: Circle())
+                }
+                .accessibilityLabel("前の種目に戻る")
+            }
+            Button {
+                if store.advance(from: session) { completed = true }
+            } label: {
+                Label(nextAction(session), systemImage: session.nextExercise == nil ? "checkmark" : "arrow.right")
             }
             .buttonStyle(PrimaryButtonStyle())
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
     }
 
-    private func advance() {
-        if currentIndex == plan.exercises.count - 1 && currentRound == plan.rounds - 1 {
-            store.complete(plan: plan)
-            completed = true
-        } else if currentIndex == plan.exercises.count - 1 {
-            currentRound += 1
-            currentIndex = 0
-        } else {
-            currentIndex += 1
-        }
+    private func nextAction(_ session: WorkoutSession) -> String {
+        if session.nextExercise == nil { return "完了して記録" }
+        if (session.position + 1).isMultiple(of: plan.exercises.count) { return "次の周へ" }
+        return "次の種目へ"
     }
 
-    private var advanceButtonTitle: String {
-        if currentIndex < plan.exercises.count - 1 {
-            return "できた、次の種目へ"
+    private var completion: some View {
+        ScrollView {
+            VStack(spacing: 22) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 65))
+                    .foregroundStyle(AppColor.accent)
+                    .accessibilityHidden(true)
+                Text("今日の運動を記録しました")
+                    .font(AppFont.extraBold(26))
+                Text("\(plan.title)\n\(plan.format)")
+                    .font(AppFont.bold(17))
+                    .foregroundStyle(AppColor.caption)
+                Divider()
+                Text("今週 \(store.completedThisWeek)回　累計 \(store.totalCompleted)回")
+                    .font(AppFont.bold(18))
+                    .foregroundStyle(AppColor.accent)
+                Button("記録を見る") {
+                    dismiss()
+                    openLog()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                Button("今日に戻る") { dismiss() }
+                    .frame(minHeight: 44)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 540)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 42)
+            .padding(.horizontal, 24)
         }
-        if currentRound < plan.rounds - 1 {
-            return "この周を終えて、次の周へ"
+    }
+}
+
+private struct SideTimer: View {
+    let seconds: Int
+    let paused: Bool
+    @Environment(\.scenePhase) private var phase
+    @State private var timer: IntervalTimer
+    @State private var secondSide = false
+
+    init(seconds: Int, paused: Bool) {
+        self.seconds = seconds
+        self.paused = paused
+        _timer = State(initialValue: IntervalTimer(seconds: seconds))
+    }
+
+    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 0.2, paused: !timer.running(at: now))) { _ in
+            let time = now
+            let remaining = timer.remaining(at: time)
+            let running = timer.running(at: time)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(secondSide ? "反対側" : "片側ずつ \(seconds)秒")
+                        .font(AppFont.bold(16))
+                    Spacer()
+                    Text("\(remaining)秒")
+                        .monospacedDigit()
+                        .font(AppFont.extraBold(28))
+                        .accessibilityLabel("残り\(remaining)秒")
+                }
+                ProgressView(value: Double(remaining), total: Double(seconds))
+                    .accessibilityHidden(true)
+                if remaining == 0 {
+                    Text(secondSide ? "両側の計測が終わりました。" : "反対側の姿勢をとってから始めてください。")
+                        .font(AppFont.regular(15))
+                }
+                HStack {
+                    if remaining > 0 {
+                        Button {
+                            if running { timer.pause(at: now) } else { timer.start(at: now) }
+                        } label: {
+                            Label(running ? "一時停止" : (remaining < seconds ? "再開" : "計測開始"),
+                                  systemImage: running ? "pause.fill" : "play.fill")
+                        }
+                    } else if !secondSide {
+                        Button("反対側を始める") {
+                            secondSide = true
+                            timer.reset()
+                            timer.start(at: now)
+                        }
+                    }
+                    Spacer()
+                    Button("リセット") {
+                        secondSide = false
+                        timer.reset()
+                    }
+                }
+                .font(AppFont.bold(16))
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+            }
+            .foregroundStyle(AppColor.accent)
+            .padding(16)
+            .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 16))
+            .onChange(of: remaining) { _, value in
+                if value == 0 { timer.pause(at: now) }
+            }
         }
-        return "この種目を終えて完了"
+        .onChange(of: paused) { _, value in
+            if value { timer.pause(at: now) }
+        }
+        .onChange(of: phase) { _, state in
+            if state != .active { timer.pause(at: now) }
+        }
     }
 }

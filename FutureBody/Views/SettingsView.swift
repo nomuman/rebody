@@ -1,10 +1,11 @@
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var store: WorkoutStore
     @Environment(\.dismiss) private var dismiss
     @State private var reminderRequestInProgress = false
-    @State private var reminderFailed = false
     @State private var showingDeleteConfirmation = false
     @State private var deletingData = false
     @State private var showingDeleteSuccess = false
@@ -19,7 +20,7 @@ struct SettingsView: View {
                         if enabled {
                             reminderRequestInProgress = true
                             Task {
-                                reminderFailed = !(await store.requestReminderPermission())
+                                _ = await store.requestReminderPermission()
                                 reminderRequestInProgress = false
                             }
                         } else {
@@ -27,13 +28,22 @@ struct SettingsView: View {
                         }
                     }
                 ))
-                .disabled(reminderRequestInProgress || deletingData)
+                .disabled(reminderRequestInProgress || deletingData || store.reminderIssue == .denied)
+                if store.reminderIssue == .denied,
+                   let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    Link("iPhoneの通知設定を開く", destination: url)
+                }
             } header: {
                 Text("通知")
             } footer: {
-                if reminderFailed {
-                    Text("通知を登録できませんでした。iPhoneの「設定」で通知を許可してから、もう一度お試しください。")
-                } else {
+                switch store.reminderIssue {
+                case .denied:
+                    Text("iPhoneで通知がオフです。通知を許可してから、ここでリマインダーをオンにしてください。")
+                case .missing:
+                    Text("通知の予約が見つかりません。もう一度オンにしてください。")
+                case .failed:
+                    Text("通知を予約できませんでした。もう一度お試しください。")
+                case nil:
                     Text("このiPhoneで、トレーニングの時間をお知らせします。")
                 }
             }
@@ -44,14 +54,14 @@ struct SettingsView: View {
             } header: {
                 Text("データ")
             } footer: {
-                Text("同期時は、今日の状態と運動記録を匿名アカウントに保存します。コーチの文章はこのiPhone内で作ります。")
+                Text("同期するのは今日の状態と完了した運動の記録です。再開位置はこのiPhoneにだけ保存します。コーチの文章も端末内で作ります。")
             }
 
             Section {
                 Text("LINE Seed JP")
                 Text("© LY Corporation. SIL Open Font License 1.1")
                     .font(AppFont.regular(13, relativeTo: .caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.caption)
             } header: {
                 Text("フォント")
             }
@@ -59,7 +69,7 @@ struct SettingsView: View {
             Section {
                 Text("「仲間」で共有をオンにすると、友達に表示名、活動日数、最終運動日が見えます。友達の通知を受け取るときは、通知先を識別するトークンをFirebaseに保存します。")
                     .font(AppFont.regular(14, relativeTo: .subheadline))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.caption)
             } header: {
                 Text("プライバシー")
             }
@@ -77,14 +87,17 @@ struct SettingsView: View {
                 }
                 .disabled(deletingData)
 
-                Text("匿名アカウント、同期した記録、端末内の記録を削除します。この操作は元に戻せません。")
+                Text("匿名アカウント、同期した記録、再開位置を含む端末内の記録を削除します。この操作は元に戻せません。")
                     .font(AppFont.regular(13, relativeTo: .caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.caption)
             } header: {
                 Text("アカウントとデータ")
             }
         }
         .font(AppFont.regular(16, relativeTo: .body))
+        .task(id: scenePhase) {
+            if scenePhase == .active { await store.refreshReminderStatus() }
+        }
         .navigationTitle("設定")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -2,24 +2,38 @@ import Foundation
 import FirebaseCore
 import UserNotifications
 
+enum ReminderIssue: Equatable {
+    case denied, missing, failed
+}
+
 @MainActor
 struct ReminderClient {
     var authorize: () async throws -> Bool
     var add: (UNNotificationRequest) async throws -> Void
     var remove: (String) -> Void
+    var inspect: (String) async -> ReminderIssue? = { _ in nil }
 
     static let live = Self(
         authorize: { try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) },
         add: { try await UNUserNotificationCenter.current().add($0) },
-        remove: { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [$0]) }
+        remove: { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [$0]) },
+        inspect: { identifier in
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            if settings.authorizationStatus == .denied { return .denied }
+            let pending = await center.pendingNotificationRequests()
+            return pending.contains { $0.identifier == identifier } ? nil : .missing
+        }
     )
 }
 
 @MainActor
 final class WorkoutStore: ObservableObject {
     @Published var dailyState = DailyState()
+    @Published private(set) var inProgress: WorkoutSession?
     @Published private(set) var records: [WorkoutRecord] = []
     @Published private(set) var reminderEnabled = false
+    @Published private(set) var reminderIssue: ReminderIssue?
     @Published private(set) var syncStatus: FirebaseSyncStatus = .localOnly
     @Published private(set) var coachMessage = "今日は何分くらい動けそうですか？"
     @Published private(set) var coachSource: CoachMessageSource = .fallback
@@ -29,7 +43,9 @@ final class WorkoutStore: ObservableObject {
     }
 
     private var reminderRequest = ReminderRequest.idle
+    private var reminderCheck: UUID?
     private let syncEnabled: Bool
+    private let progressKey = "futurebody.session-position"
     private let persistenceKey = "futurebody.local-state"
     private let userDefaults: UserDefaults
     private let reminders: ReminderClient
@@ -43,6 +59,11 @@ final class WorkoutStore: ObservableObject {
         self.reminders = reminders ?? .live
         self.userDefaults = userDefaults
         load()
+        if let data = userDefaults.data(forKey: progressKey),
+           let pending = WorkoutSession.restore(data),
+           !records.contains(where: { $0.id == pending.id }) {
+            inProgress = pending
+        }
         Task {
             await connectToFirebase()
         }
@@ -64,8 +85,7 @@ final class WorkoutStore: ObservableObject {
     }
 
     var completedThisWeek: Int {
-        let calendar = Calendar.current
-        return records.filter { calendar.isDate($0.completedAt, equalTo: Date(), toGranularity: .weekOfYear) }.count
+        WorkoutWeek(containing: Date(), records: records).records.count
     }
 
     var totalCompleted: Int {
@@ -93,9 +113,45 @@ final class WorkoutStore: ObservableObject {
         }
     }
 
-    func complete(plan: WorkoutPlan) {
+    func startWorkout() -> WorkoutSession? {
+        guard !shouldRestToday else { return nil }
+        if let inProgress { return inProgress }
+        let session = WorkoutSession(plan: recommendedPlan)
+        saveProgress(session)
+        return session
+    }
+
+    @discardableResult
+    func advance(from step: WorkoutSession) -> Bool {
+        guard !shouldRestToday, var session = inProgress, session == step else { return false }
+        if session.advance() {
+            complete(plan: session.plan, id: session.id)
+            discardWorkout()
+            return true
+        }
+        saveProgress(session)
+        return false
+    }
+
+    func previous(from step: WorkoutSession) {
+        guard var session = inProgress, session == step, session.goBack() else { return }
+        saveProgress(session)
+    }
+
+    func discardWorkout() {
+        userDefaults.removeObject(forKey: progressKey)
+        inProgress = nil
+    }
+
+    private func saveProgress(_ session: WorkoutSession) {
+        userDefaults.set(session.checkpoint, forKey: progressKey)
+        inProgress = session
+    }
+
+    func complete(plan: WorkoutPlan, id: UUID = UUID()) {
+        guard !records.contains(where: { $0.id == id }) else { return }
         let record = WorkoutRecord(
-            id: UUID(),
+            id: id,
             planID: plan.id,
             sessionType: plan.type,
             completedAt: Date(),
@@ -108,8 +164,24 @@ final class WorkoutStore: ObservableObject {
         }
     }
 
+    func refreshReminderStatus() async {
+        guard reminderRequest == .idle else { return }
+        let check = UUID()
+        reminderCheck = check
+        let issue = await reminders.inspect(reminderID)
+        guard reminderCheck == check, !Task.isCancelled else { return }
+        if issue == .missing && !reminderEnabled {
+            if reminderIssue == .denied { reminderIssue = nil }
+            return
+        }
+        if issue != nil && reminderEnabled { disableReminder() }
+        reminderIssue = issue
+    }
+
     func requestReminderPermission() async -> Bool {
         guard reminderRequest == .idle else { return false }
+        reminderCheck = nil
+        reminderIssue = nil
         reminderRequest = .enabling
         defer { reminderRequest = .idle }
         do {
@@ -117,6 +189,7 @@ final class WorkoutStore: ObservableObject {
             guard reminderRequest == .enabling else { return false }
             guard granted else {
                 disableReminder()
+                reminderIssue = .denied
                 return false
             }
             try await scheduleReminder()
@@ -128,7 +201,10 @@ final class WorkoutStore: ObservableObject {
             save()
             return true
         } catch {
-            if reminderRequest == .enabling { disableReminder() }
+            if reminderRequest == .enabling {
+                disableReminder()
+                reminderIssue = .failed
+            }
             return false
         }
     }
@@ -139,6 +215,8 @@ final class WorkoutStore: ObservableObject {
     }
 
     private func cancelReminder() {
+        reminderCheck = nil
+        reminderIssue = nil
         if reminderRequest == .enabling { reminderRequest = .cancelled }
         reminders.remove(reminderID)
         reminderEnabled = false
@@ -159,6 +237,7 @@ final class WorkoutStore: ObservableObject {
         }
 
         cancelReminder()
+        discardWorkout()
         userDefaults.removeObject(forKey: persistenceKey)
         dailyState = DailyState()
         records = []
@@ -281,6 +360,9 @@ final class WorkoutStore: ObservableObject {
 
     private func mergeRecords(_ remoteRecords: [WorkoutRecord]) {
         records = mergeWorkoutRecords(remoteRecords: remoteRecords, localRecords: records)
+        if let session = inProgress, records.contains(where: { $0.id == session.id }) {
+            discardWorkout()
+        }
     }
 }
 

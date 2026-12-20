@@ -139,6 +139,7 @@ final class WorkoutStoreTests: XCTestCase {
         let scheduled = await store.requestReminderPermission()
 
         XCTAssertFalse(scheduled)
+        XCTAssertEqual(store.reminderIssue, .failed)
         XCTAssertFalse(store.reminderEnabled)
         XCTAssertFalse(WorkoutStore(syncEnabled: false, userDefaults: defaults, reminders: reminders).reminderEnabled)
     }
@@ -231,6 +232,114 @@ final class WorkoutStoreTests: XCTestCase {
         XCTAssertNil(LocalCoachService.safeMessage(String(repeating: "あ", count: 70) + "です。"))
         let valid = "最初の種目は、動き方を確認してから始めましょう。"
         XCTAssertEqual(LocalCoachService.safeMessage("  \(valid)\n"), valid)
+    }
+
+    func testIncompleteWorkoutRestoresItsNextStepAndFinishesOnce() throws {
+        let defaults = testDefaults()
+        let first = WorkoutStore(syncEnabled: false, userDefaults: defaults)
+        first.updateDailyState(DailyState(availableMinutes: 2))
+        let original = try XCTUnwrap(first.startWorkout())
+        XCTAssertFalse(first.advance(from: original))
+        XCTAssertTrue(first.records.isEmpty)
+        let restored = WorkoutStore(syncEnabled: false, userDefaults: defaults)
+        let next = try XCTUnwrap(restored.inProgress)
+        XCTAssertEqual(next.id, original.id)
+        XCTAssertEqual(next.plan, original.plan)
+        XCTAssertEqual(next.position, 1)
+        XCTAssertFalse(restored.advance(from: original))
+        XCTAssertEqual(restored.inProgress, next)
+        XCTAssertTrue(restored.advance(from: next))
+        XCTAssertFalse(restored.advance(from: next))
+        XCTAssertNil(restored.inProgress)
+        let finished = WorkoutStore(syncEnabled: false, userDefaults: defaults)
+        XCTAssertNil(finished.inProgress)
+        XCTAssertEqual(finished.records.map(\.id), [original.id])
+        XCTAssertEqual(finished.records.first?.planID, original.plan.id)
+    }
+
+    func testRestAndResetPreventStaleProgressFromBecomingARecord() async throws {
+        let defaults = testDefaults()
+        var cancelled: String?
+        let reminders = ReminderClient(authorize: { false }, add: { _ in }, remove: { cancelled = $0 })
+        let store = WorkoutStore(syncEnabled: false, userDefaults: defaults, reminders: reminders)
+        store.updateDailyState(DailyState(availableMinutes: 2))
+        let original = try XCTUnwrap(store.startWorkout())
+        XCTAssertFalse(store.advance(from: original))
+        let pending = try XCTUnwrap(store.inProgress)
+        store.updateDailyState(DailyState(bodyStatus: .pain))
+        XCTAssertFalse(store.advance(from: pending))
+        XCTAssertNil(store.startWorkout())
+        store.updateDailyState(DailyState())
+        store.discardWorkout()
+        XCTAssertFalse(store.advance(from: pending))
+        XCTAssertTrue(store.records.isEmpty)
+        XCTAssertNil(WorkoutStore(syncEnabled: false, userDefaults: defaults).inProgress)
+        let fresh = try XCTUnwrap(store.startWorkout())
+        XCTAssertNotEqual(fresh.id, pending.id)
+        try await store.deleteAllData()
+        XCTAssertEqual(cancelled, "futurebody-evening-reminder")
+        XCTAssertNil(store.inProgress)
+        XCTAssertNil(WorkoutStore(syncEnabled: false, userDefaults: defaults).inProgress)
+    }
+
+    func testRevokedPermissionOrLostRequestClearsOnlyTheLocalReminder() async {
+        let defaults = testDefaults()
+        var scheduled: String?
+        var blocked = false
+        let client = ReminderClient(
+            authorize: { !blocked },
+            add: { scheduled = $0.identifier },
+            remove: { if $0 == scheduled { scheduled = nil } },
+            inspect: { identifier in
+                if blocked { return .denied }
+                return scheduled == identifier ? nil : .missing
+            }
+        )
+        let store = WorkoutStore(syncEnabled: false, userDefaults: defaults, reminders: client)
+        store.complete(plan: WorkoutCatalog.rescue)
+        _ = await store.requestReminderPermission()
+        let reopened = WorkoutStore(syncEnabled: false, userDefaults: defaults, reminders: client)
+        await reopened.refreshReminderStatus()
+        XCTAssertTrue(reopened.reminderEnabled)
+        XCTAssertNil(reopened.reminderIssue)
+        blocked = true
+        await reopened.refreshReminderStatus()
+        XCTAssertFalse(reopened.reminderEnabled)
+        XCTAssertEqual(reopened.reminderIssue, .denied)
+        XCTAssertNil(scheduled)
+        XCTAssertFalse(WorkoutStore(syncEnabled: false, userDefaults: defaults, reminders: client).reminderEnabled)
+        blocked = false
+        await reopened.refreshReminderStatus()
+        XCTAssertNil(reopened.reminderIssue)
+        XCTAssertFalse(reopened.reminderEnabled)
+        _ = await reopened.requestReminderPermission()
+        scheduled = nil
+        await reopened.refreshReminderStatus()
+        XCTAssertEqual(reopened.reminderIssue, .missing)
+        XCTAssertFalse(reopened.reminderEnabled)
+        XCTAssertEqual(reopened.records.count, 1)
+    }
+
+    func testOldPermissionCheckCannotRemoveANewerRequest() async {
+        weak var target: WorkoutStore?
+        var scheduled: String?
+        let client = ReminderClient(
+            authorize: { true },
+            add: { scheduled = $0.identifier },
+            remove: { _ in scheduled = nil },
+            inspect: { _ in
+                target?.disableReminder()
+                _ = await target?.requestReminderPermission()
+                return .denied
+            }
+        )
+        let store = WorkoutStore(syncEnabled: false, userDefaults: testDefaults(), reminders: client)
+        target = store
+        _ = await store.requestReminderPermission()
+        await store.refreshReminderStatus()
+        XCTAssertTrue(store.reminderEnabled)
+        XCTAssertNotNil(scheduled)
+        XCTAssertNil(store.reminderIssue)
     }
 
     private func testDefaults() -> UserDefaults {

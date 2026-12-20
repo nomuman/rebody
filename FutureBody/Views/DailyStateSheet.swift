@@ -3,24 +3,20 @@ import SwiftUI
 struct DailyStateSheet: View {
     @EnvironmentObject private var store: WorkoutStore
     @Environment(\.dismiss) private var dismiss
-    @State private var draft: DailyState
-
-    init() {
-        _draft = State(initialValue: DailyState())
-    }
+    @State private var draft = DailyState()
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("今日の狙い", selection: $draft.focus) {
+                    Picker("目的", selection: $draft.focus) {
                         ForEach(FocusArea.allCases) { focus in
                             Text(focus.title).tag(focus)
                         }
                     }
                     .pickerStyle(.menu)
                 } header: {
-                    Text("今日は、どこを変えたい？")
+                    Text("今日の目的")
                 } footer: {
                     Text(draft.focus.detail)
                 }
@@ -35,7 +31,11 @@ struct DailyStateSheet: View {
                 } header: {
                     Text("いま使えそうな時間")
                 } footer: {
-                    Text("迷ったら2分を選べば大丈夫です。")
+                    if store.inProgress == nil {
+                        Text("疲れている日は2分のメニューを表示します。")
+                    } else {
+                        Text("途中のメニューはそのままです。目的と時間の変更は次に始める運動から反映されます。")
+                    }
                 }
 
                 Section {
@@ -57,17 +57,20 @@ struct DailyStateSheet: View {
                 }
 
                 Section {
-                    Toggle("途中で呼ばれるかもしれない", isOn: $draft.interruptionRisk)
+                    Toggle("途中で中断する可能性がある", isOn: $draft.interruptionRisk)
                 } header: {
-                    Text("今日の生活")
+                    Text("中断するとき")
                 } footer: {
-                    Text("オンでも選んだ時間は変えません。途中で呼ばれたら、まず1周を丁寧に行えば十分です。")
+                    Text("コーチのひとことに反映します。設定にかかわらず、再開位置はこの端末に残ります。")
                 }
             }
             .font(AppFont.regular(16, relativeTo: .body))
             .navigationTitle("今日の状態")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("戻る") { dismiss() }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
                         store.updateDailyState(draft)

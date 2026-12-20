@@ -10,6 +10,7 @@
 		0EB02F41B43FF8BD70194584 /* LINESeedJP-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E805D821C2E331CA24C92B84 /* LINESeedJP-ExtraBold.ttf */; };
 		279F12303E15B4FDDB7BC0FC /* WorkoutPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE5B2D981D557E0F4B711EC /* WorkoutPlayerView.swift */; };
 		295CE0F7CE915D9A507C5A0B /* WorkoutStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0088C7B8FD7B0C472C7B3A1 /* WorkoutStoreTests.swift */; };
+		FCD8F18B72AD455986F7FC11 /* TrainingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDFD5E40563B471994683970 /* TrainingTests.swift */; };
 		29AFA536E5BC0575B186454D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41059608AA6696F8B185B3B7 /* Foundation.framework */; };
 		2E36A6F18341EA5915796E52 /* FutureScenarioSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337F5DF75878D9CA1E8F12F8 /* FutureScenarioSheet.swift */; };
 		313FFB43739F659875648FCC /* FriendService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C744A460635958A7FBD150EB /* FriendService.swift */; };
@@ -26,6 +27,7 @@
 		C034E4591EE02F5CE150AFF3 /* DailyStateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA1181366BF6EC02BA275AB /* DailyStateSheet.swift */; };
 		C18EAEF3C278EA631E99DE2D /* LocalCoachService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F75B049564FD293490CE3ADE /* LocalCoachService.swift */; };
 		CFEAD629E6A12D40A07B6095 /* Workout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26E2F302B058FBA361F2C5EB /* Workout.swift */; };
+		C4D78EDDE3F64A618077DCAD /* Training.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CA3743F24AC447AAA74E49A /* Training.swift */; };
 		F8875057C3A2746CC27315C8 /* WorkoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 310FA3CE75E1BF47B59FC911 /* WorkoutStore.swift */; };
 		FB85EE5837AB4EDB7C35FCB7 /* LINESeedJP-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 41DAB5584430F841B8461BA9 /* LINESeedJP-Bold.ttf */; };
 		FC5C7279FCA6C7295E3A630B /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C28159A6AB3DAD0465D1231 /* DesignSystem.swift */; };
@@ -49,6 +51,7 @@
 		136C9681E86C7D2DA747E753 /* TeamView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TeamView.swift; path = FutureBody/Views/TeamView.swift; sourceTree = "<group>"; };
 		1A1F02DA748C5E547590F30D /* FutureBodyApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FutureBodyApp.swift; path = FutureBody/App/FutureBodyApp.swift; sourceTree = "<group>"; };
 		26E2F302B058FBA361F2C5EB /* Workout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Workout.swift; path = FutureBody/Models/Workout.swift; sourceTree = "<group>"; };
+		4CA3743F24AC447AAA74E49A /* Training.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Training.swift; path = FutureBody/Models/Training.swift; sourceTree = "<group>"; };
 		310FA3CE75E1BF47B59FC911 /* WorkoutStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutStore.swift; path = FutureBody/Store/WorkoutStore.swift; sourceTree = "<group>"; };
 		337F5DF75878D9CA1E8F12F8 /* FutureScenarioSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FutureScenarioSheet.swift; path = FutureBody/Views/FutureScenarioSheet.swift; sourceTree = "<group>"; };
 		3C28159A6AB3DAD0465D1231 /* DesignSystem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DesignSystem.swift; path = FutureBody/App/DesignSystem.swift; sourceTree = "<group>"; };
@@ -68,6 +71,7 @@
 		B4F5E2AFE5A66EF1AE00775A /* FirebaseWorkoutSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FirebaseWorkoutSync.swift; path = FutureBody/Services/FirebaseWorkoutSync.swift; sourceTree = "<group>"; };
 		C744A460635958A7FBD150EB /* FriendService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FriendService.swift; path = FutureBody/Services/FriendService.swift; sourceTree = "<group>"; };
 		E0088C7B8FD7B0C472C7B3A1 /* WorkoutStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutStoreTests.swift; path = FutureBodyTests/WorkoutStoreTests.swift; sourceTree = "<group>"; };
+		FDFD5E40563B471994683970 /* TrainingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TrainingTests.swift; path = FutureBodyTests/TrainingTests.swift; sourceTree = "<group>"; };
 		E801BACBBF63B09F70C33D47 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = FutureBody/Resources/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E805D821C2E331CA24C92B84 /* LINESeedJP-ExtraBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "LINESeedJP-ExtraBold.ttf"; path = "FutureBody/Resources/Fonts/LINESeedJP-ExtraBold.ttf"; sourceTree = "<group>"; };
 		F75B049564FD293490CE3ADE /* LocalCoachService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LocalCoachService.swift; path = FutureBody/Services/LocalCoachService.swift; sourceTree = "<group>"; };
@@ -103,6 +107,7 @@
 				1A1F02DA748C5E547590F30D /* FutureBodyApp.swift */,
 				01E88342D0211EC66540C385 /* FutureBodyAppDelegate.swift */,
 				26E2F302B058FBA361F2C5EB /* Workout.swift */,
+				4CA3743F24AC447AAA74E49A /* Training.swift */,
 				B4F5E2AFE5A66EF1AE00775A /* FirebaseWorkoutSync.swift */,
 				C744A460635958A7FBD150EB /* FriendService.swift */,
 				F75B049564FD293490CE3ADE /* LocalCoachService.swift */,
@@ -127,6 +132,7 @@
 			isa = PBXGroup;
 			children = (
 				E0088C7B8FD7B0C472C7B3A1 /* WorkoutStoreTests.swift */,
+				FDFD5E40563B471994683970 /* TrainingTests.swift */,
 			);
 			name = FutureBodyTests;
 			sourceTree = "<group>";
@@ -305,6 +311,7 @@
 				ACCEFA78803CCFD0B8D8F7D1 /* FutureBodyApp.swift in Sources */,
 				FFBBFB60446DD267A3FF811C /* FutureBodyAppDelegate.swift in Sources */,
 				CFEAD629E6A12D40A07B6095 /* Workout.swift in Sources */,
+				C4D78EDDE3F64A618077DCAD /* Training.swift in Sources */,
 				66E5DD4AB1503B22DD73FF90 /* FirebaseWorkoutSync.swift in Sources */,
 				313FFB43739F659875648FCC /* FriendService.swift in Sources */,
 				C18EAEF3C278EA631E99DE2D /* LocalCoachService.swift in Sources */,
@@ -325,6 +332,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				295CE0F7CE915D9A507C5A0B /* WorkoutStoreTests.swift in Sources */,
+				FCD8F18B72AD455986F7FC11 /* TrainingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
