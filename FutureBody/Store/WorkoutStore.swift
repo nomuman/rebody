@@ -3,21 +3,44 @@ import FirebaseCore
 import UserNotifications
 
 @MainActor
+struct ReminderClient {
+    var authorize: () async throws -> Bool
+    var add: (UNNotificationRequest) async throws -> Void
+    var remove: (String) -> Void
+
+    static let live = Self(
+        authorize: { try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) },
+        add: { try await UNUserNotificationCenter.current().add($0) },
+        remove: { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [$0]) }
+    )
+}
+
+@MainActor
 final class WorkoutStore: ObservableObject {
     @Published var dailyState = DailyState()
     @Published private(set) var records: [WorkoutRecord] = []
-    @Published var reminderEnabled = false
+    @Published private(set) var reminderEnabled = false
     @Published private(set) var syncStatus: FirebaseSyncStatus = .localOnly
-    @Published private(set) var coachMessage = "今日できる分だけ、未来の自分へ一歩渡しましょう。"
+    @Published private(set) var coachMessage = "今日は何分くらい動けそうですか？"
     @Published private(set) var coachSource: CoachMessageSource = .fallback
 
+    private enum ReminderRequest {
+        case idle, enabling, cancelled
+    }
+
+    private var reminderRequest = ReminderRequest.idle
+    private let syncEnabled: Bool
     private let persistenceKey = "futurebody.local-state"
     private let userDefaults: UserDefaults
+    private let reminders: ReminderClient
+    private let reminderID = "futurebody-evening-reminder"
     private var firebaseSync: FirebaseWorkoutSync?
     private var lastCoachRequestKey: String?
     private var stateChangedBeforeSync = false
 
-    init(userDefaults: UserDefaults = .standard) {
+    init(syncEnabled: Bool = true, userDefaults: UserDefaults = .standard, reminders: ReminderClient? = nil) {
+        self.syncEnabled = syncEnabled
+        self.reminders = reminders ?? .live
         self.userDefaults = userDefaults
         load()
         Task {
@@ -86,29 +109,43 @@ final class WorkoutStore: ObservableObject {
     }
 
     func requestReminderPermission() async -> Bool {
+        guard reminderRequest == .idle else { return false }
+        reminderRequest = .enabling
+        defer { reminderRequest = .idle }
         do {
-            let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-            if granted {
-                await scheduleReminder()
+            let granted = try await reminders.authorize()
+            guard reminderRequest == .enabling else { return false }
+            guard granted else {
+                disableReminder()
+                return false
             }
-            await MainActor.run {
-                self.reminderEnabled = granted
-                self.save()
+            try await scheduleReminder()
+            guard reminderRequest == .enabling else {
+                reminders.remove(reminderID)
+                return false
             }
-            return granted
+            reminderEnabled = true
+            save()
+            return true
         } catch {
+            if reminderRequest == .enabling { disableReminder() }
             return false
         }
     }
 
     func disableReminder() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["futurebody-evening-reminder"])
-        reminderEnabled = false
+        cancelReminder()
         save()
     }
 
+    private func cancelReminder() {
+        if reminderRequest == .enabling { reminderRequest = .cancelled }
+        reminders.remove(reminderID)
+        reminderEnabled = false
+    }
+
     func deleteAllData() async throws {
-        if FirebaseApp.app() != nil {
+        if syncEnabled, FirebaseApp.app() != nil {
             if firebaseSync == nil {
                 await connectToFirebase()
             }
@@ -121,15 +158,14 @@ final class WorkoutStore: ObservableObject {
             try await firebaseSync.deleteAccount()
         }
 
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["futurebody-evening-reminder"])
+        cancelReminder()
         userDefaults.removeObject(forKey: persistenceKey)
         dailyState = DailyState()
         records = []
-        reminderEnabled = false
         firebaseSync = nil
         syncStatus = .localOnly
         stateChangedBeforeSync = false
-        coachMessage = "今日できる分だけ、未来の自分へ一歩渡しましょう。"
+        coachMessage = "今日は何分くらい動けそうですか？"
         coachSource = .fallback
         lastCoachRequestKey = nil
     }
@@ -142,22 +178,23 @@ final class WorkoutStore: ObservableObject {
         coachMessage = LocalCoachMessage.make(state: dailyState, plan: plan)
         coachSource = .fallback
         let result = await LocalCoachService.makeMessage(state: dailyState, plan: plan, records: records)
+        guard lastCoachRequestKey == requestKey else { return }
         coachMessage = result.message
         coachSource = result.source
     }
 
-    private func scheduleReminder() async {
+    private func scheduleReminder() async throws {
         let content = UNMutableNotificationContent()
-        content.title = "今夜の一手"
-        content.body = "2分だけ、魅力と能力を更新します"
+        content.title = "夜のトレーニング"
+        content.body = "体調に合わせて、2分のメニューから始めませんか。"
         content.sound = .default
 
         var components = DateComponents()
         components.hour = 20
         components.minute = 50
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        let request = UNNotificationRequest(identifier: "futurebody-evening-reminder", content: content, trigger: trigger)
-        try? await UNUserNotificationCenter.current().add(request)
+        let request = UNNotificationRequest(identifier: reminderID, content: content, trigger: trigger)
+        try await reminders.add(request)
     }
 
     private func save() {
@@ -180,7 +217,7 @@ final class WorkoutStore: ObservableObject {
     }
 
     private func connectToFirebase() async {
-        guard FirebaseApp.app() != nil else {
+        guard syncEnabled, FirebaseApp.app() != nil else {
             syncStatus = .localOnly
             return
         }

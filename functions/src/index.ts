@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import * as functions from "firebase-functions/v1";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -90,46 +90,44 @@ async function userData(userId: string): Promise<UserData> {
   return (snapshot.data() ?? {}) as UserData;
 }
 
-async function recomputePublicProfile(userId: string): Promise<{ dateKey: string | null; isShared: boolean }> {
-  const data = await userData(userId);
-  const settings = data.socialSettings ?? {};
-  const isShared = settings.sharingEnabled === true;
-  if (!isShared) {
-    await db.collection("publicProfiles").doc(userId).set({
+async function recomputePublicProfile(userId: string): Promise<boolean> {
+  const account = db.collection("users").doc(userId);
+  const profile = db.collection("publicProfiles").doc(userId);
+  return db.runTransaction(async (transaction) => {
+    const data = (await transaction.get(account)).data() as UserData | undefined;
+    if (data?.socialSettings?.sharingEnabled !== true) {
+      transaction.delete(profile);
+      return false;
+    }
+
+    const records = await transaction.get(account.collection("workoutRecords"));
+    const keys = new Set<string>();
+    for (const record of records.docs) {
+      const value = record.data();
+      if (typeof value.completedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.completedDate)) {
+        keys.add(value.completedDate);
+        continue;
+      }
+      const completedAt = value.completedAt as Timestamp | undefined;
+      if (completedAt?.toDate) {
+        keys.add(dateKey(completedAt.toDate()));
+      }
+    }
+
+    const sortedKeys = [...keys].sort().reverse();
+    const today = dateKey(new Date());
+    const summary = {
       displayName: data.displayName ?? "仲間",
-      sharingEnabled: false,
+      sharingEnabled: true,
+      currentStreakDays: currentStreak(sortedKeys, today),
+      totalWorkoutDays: sortedKeys.length,
+      weeklyWorkoutDays: weeklyCount(sortedKeys, today),
+      lastWorkoutDate: sortedKeys[0] ?? null,
       updatedAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
-    return { dateKey: null, isShared: false };
-  }
-
-  const records = await db.collection("users").doc(userId).collection("workoutRecords").get();
-  const keys = new Set<string>();
-  for (const record of records.docs) {
-    const value = record.data();
-    if (typeof value.completedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.completedDate)) {
-      keys.add(value.completedDate);
-      continue;
-    }
-    const completedAt = value.completedAt as Timestamp | undefined;
-    if (completedAt?.toDate) {
-      keys.add(dateKey(completedAt.toDate()));
-    }
-  }
-
-  const sortedKeys = [...keys].sort().reverse();
-  const today = dateKey(new Date());
-  const summary = {
-    displayName: data.displayName ?? "仲間",
-    sharingEnabled: true,
-    currentStreakDays: currentStreak(sortedKeys, today),
-    totalWorkoutDays: sortedKeys.length,
-    weeklyWorkoutDays: weeklyCount(sortedKeys, today),
-    lastWorkoutDate: sortedKeys[0] ?? null,
-    updatedAt: FieldValue.serverTimestamp(),
-  };
-  await db.collection("publicProfiles").doc(userId).set(summary, { merge: true });
-  return { dateKey: sortedKeys[0] ?? null, isShared: true };
+    };
+    transaction.set(profile, summary);
+    return true;
+  });
 }
 
 async function createUniqueInviteCode(): Promise<string> {
@@ -150,10 +148,7 @@ async function createUniqueInviteCode(): Promise<string> {
 export const updateSocialProfile = onCall(async (request) => {
   const userId = requireUser(request);
   const displayName = normalizeDisplayName(request.data?.displayName);
-  await db.collection("users").doc(userId).set({
-    displayName,
-    socialSettings: { sharingEnabled: true },
-  }, { merge: true });
+  await db.collection("users").doc(userId).set({ displayName }, { merge: true });
   await recomputePublicProfile(userId);
   return { displayName };
 });
@@ -211,8 +206,6 @@ export const acceptFriendInvite = onCall(async (request) => {
     transaction.update(inviteReference, { used: true, usedBy: userId, usedAt: FieldValue.serverTimestamp() });
   });
 
-  await db.collection("users").doc(userId).set({ socialSettings: { sharingEnabled: true } }, { merge: true });
-  await db.collection("users").doc(ownerId).set({ socialSettings: { sharingEnabled: true } }, { merge: true });
   await recomputePublicProfile(userId);
   await recomputePublicProfile(ownerId);
   return { friendId: ownerId };
@@ -235,18 +228,43 @@ export const removeFriend = onCall(async (request) => {
 export const deleteSocialAccount = onCall(async (request) => {
   const userId = requireUser(request);
   const userReference = db.collection("users").doc(userId);
-  const friendSnapshot = await userReference.collection("friends").get();
-  const tokenSnapshot = await userReference.collection("notificationTokens").get();
-  const batch = db.batch();
-  for (const friend of friendSnapshot.docs) {
-    batch.delete(db.collection("users").doc(friend.id).collection("friends").doc(userId));
-    batch.delete(friend.ref);
-  }
-  for (const token of tokenSnapshot.docs) {
-    batch.delete(token.ref);
-  }
-  batch.delete(db.collection("publicProfiles").doc(userId));
-  await batch.commit();
+  const invites = db.collection("friendInvites");
+  const markerPrefix = `${userId}_`;
+  const markers = db.collection("socialNotificationDeliveries")
+    .orderBy(FieldPath.documentId())
+    .startAt(markerPrefix)
+    .endAt(`${markerPrefix}\uf8ff`);
+
+  await db.runTransaction(async (transaction) => {
+    const [account, friends, tokens, issued, redeemed, deliveries] = await Promise.all([
+      transaction.get(userReference),
+      transaction.get(userReference.collection("friends")),
+      transaction.get(userReference.collection("notificationTokens")),
+      transaction.get(invites.where("ownerId", "==", userId)),
+      transaction.get(invites.where("usedBy", "==", userId)),
+      transaction.get(markers),
+    ]);
+    if (account.exists) {
+      transaction.update(userReference, {
+        displayName: FieldValue.delete(),
+        socialSettings: FieldValue.delete(),
+      });
+    }
+    for (const friend of friends.docs) {
+      transaction.delete(db.collection("users").doc(friend.id).collection("friends").doc(userId));
+      transaction.delete(friend.ref);
+    }
+    for (const item of [...tokens.docs, ...issued.docs, ...redeemed.docs]) {
+      transaction.delete(item.ref);
+    }
+    for (const marker of deliveries.docs) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(marker.id.slice(markerPrefix.length))) {
+        transaction.delete(marker.ref);
+      }
+    }
+    transaction.delete(db.collection("publicProfiles").doc(userId));
+  });
+
   return { deleted: true };
 });
 
@@ -257,13 +275,11 @@ async function sendWorkoutNotification(userId: string, workoutDate: string): Pro
   }
 
   const markerReference = db.collection("socialNotificationDeliveries").doc(`${userId}_${workoutDate}`);
-  let shouldSend = false;
-  await db.runTransaction(async (transaction) => {
+  const shouldSend = await db.runTransaction(async (transaction) => {
     const marker = await transaction.get(markerReference);
-    if (!marker.exists) {
-      transaction.create(markerReference, { createdAt: FieldValue.serverTimestamp() });
-      shouldSend = true;
-    }
+    if (marker.exists) return false;
+    transaction.create(markerReference, { createdAt: FieldValue.serverTimestamp() });
+    return true;
   });
   if (!shouldSend) {
     return;
@@ -289,12 +305,12 @@ async function sendWorkoutNotification(userId: string, workoutDate: string): Pro
     return;
   }
 
-  const title = `${sender.displayName ?? "友達"}さんが今日の一歩を完了しました`;
+  const title = `${sender.displayName ?? "友達"}さんがトレーニングを終えました`;
   for (let start = 0; start < tokens.length; start += 500) {
     const chunk = tokens.slice(start, start + 500);
     const response = await getMessaging().sendEachForMulticast({
       tokens: chunk.map((item) => item.token),
-      notification: { title, body: "仲間の活動を見て、あなたも一歩進めましょう" },
+      notification: { title, body: "「仲間」で運動日数を確認できます。" },
       data: { type: "friendWorkoutCompleted", friendId: userId },
       apns: { payload: { aps: { sound: "default" } } },
     });
@@ -313,12 +329,10 @@ async function sendWorkoutNotification(userId: string, workoutDate: string): Pro
 
 export const onWorkoutRecordChanged = functions.firestore.document("users/{userId}/workoutRecords/{recordId}").onWrite(async (change, context) => {
   const userId = context.params.userId;
-  if (!change.after.exists) {
-    await recomputePublicProfile(userId);
-    return;
-  }
-  const summary = await recomputePublicProfile(userId);
-  if (summary.isShared && summary.dateKey) {
-    await sendWorkoutNotification(userId, summary.dateKey);
+  const isShared = await recomputePublicProfile(userId);
+  if (!isShared || change.before.exists || !change.after.exists) return;
+  const today = dateKey(new Date());
+  if (change.after.get("completedDate") === today) {
+    await sendWorkoutNotification(userId, today);
   }
 });

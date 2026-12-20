@@ -19,14 +19,21 @@ struct FriendProfile: Identifiable, Hashable {
     let totalWorkoutDays: Int
     let weeklyWorkoutDays: Int
     let lastWorkoutDate: String?
+    var activityVisible = true
+
+    static func hidden(id: String) -> Self {
+        Self(id: id, displayName: "活動を共有していない友達", currentStreakDays: 0,
+             totalWorkoutDays: 0, weeklyWorkoutDays: 0, lastWorkoutDate: nil, activityVisible: false)
+    }
 
     var lastWorkoutLabel: String {
+        guard activityVisible else { return "活動は非公開です" }
         guard let lastWorkoutDate else { return "まだ記録がありません" }
         if lastWorkoutDate == Self.dateKey(for: Date()) {
-            return "今日の一歩を完了"
+            return "今日トレーニング済み"
         }
         if lastWorkoutDate == Self.dateKey(for: Date(timeIntervalSinceNow: -86_400)) {
-            return "昨日の一歩を完了"
+            return "昨日トレーニング済み"
         }
         return "最終実行 \(lastWorkoutDate.replacingOccurrences(of: "-", with: "/"))"
     }
@@ -134,12 +141,21 @@ final class FriendService {
         guard let userID = Auth.auth().currentUser?.uid else { throw FriendServiceError.notSignedIn }
         let friendSnapshot = try await database.collection("users").document(userID).collection("friends")
             .whereField("status", isEqualTo: "accepted")
-            .getDocuments()
-        return try await withThrowingTaskGroup(of: FriendProfile?.self) { group in
+            .getDocuments(source: .server)
+        return try await withThrowingTaskGroup(of: FriendProfile.self) { group in
             for friend in friendSnapshot.documents {
                 group.addTask { [database] in
-                    let profile = try await database.collection("publicProfiles").document(friend.documentID).getDocument()
-                    guard let data = profile.data(), data["sharingEnabled"] as? Bool == true else { return nil }
+                    let reference = database.collection("publicProfiles").document(friend.documentID)
+                    let profile: DocumentSnapshot
+                    do {
+                        profile = try await reference.getDocument(source: .server)
+                    } catch let error as NSError where error.domain == FirestoreErrorDomain
+                        && error.code == FirestoreErrorCode.Code.permissionDenied.rawValue {
+                        return .hidden(id: friend.documentID)
+                    }
+                    guard let data = profile.data(), data["sharingEnabled"] as? Bool == true else {
+                        return .hidden(id: friend.documentID)
+                    }
                     return FriendProfile(
                         id: friend.documentID,
                         displayName: data["displayName"] as? String ?? "仲間",
@@ -153,7 +169,7 @@ final class FriendService {
 
             var profiles: [FriendProfile] = []
             for try await profile in group {
-                if let profile { profiles.append(profile) }
+                profiles.append(profile)
             }
             return profiles.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         }
@@ -267,6 +283,7 @@ final class FriendsStore: ObservableObject {
             friends = profiles
             errorMessage = nil
         } catch {
+            friends = []
             errorMessage = error.localizedDescription
         }
     }

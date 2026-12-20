@@ -10,11 +10,11 @@ enum SessionType: String, Codable, CaseIterable, Identifiable, Equatable {
     var title: String {
         switch self {
         case .rescue:
-            return "2分の起動"
+            return "2分で1周"
         case .standard:
-            return "10分の土台づくり"
+            return "10分で2周"
         case .extended:
-            return "15分以上の伸ばす時間"
+            return "15分以上で3周"
         }
     }
 
@@ -101,26 +101,26 @@ enum FocusArea: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .appearance:
-            return "お腹・見た目"
+            return "お腹まわり"
         case .upperBody:
-            return "胸・腕の厚み"
+            return "胸と腕"
         case .ability:
-            return "動く・支える"
+            return "脚と体幹"
         case .balanced:
-            return "全体を底上げ"
+            return "全身"
         }
     }
 
     var detail: String {
         switch self {
         case .appearance:
-            return "お腹まわりを整え、Tシャツが似合う土台へ"
+            return "お腹に力を入れて姿勢を保つ"
         case .upperBody:
-            return "胸と腕を使い、上半身の存在感をつくる"
+            return "胸と腕で身体を押し上げる"
         case .ability:
-            return "テニスや抱っこにつながる脚・お尻・体幹を育てる"
+            return "踏み込む、しゃがむ、支える"
         case .balanced:
-            return "見た目と動ける力をまとめて伸ばす"
+            return "上半身と下半身を組み合わせる"
         }
     }
 
@@ -251,29 +251,29 @@ enum WorkoutCatalog {
         let baseTitle: String
         switch (focus, type) {
         case (.appearance, .rescue):
-            baseTitle = "お腹と胸を2分で起こす"
+            baseTitle = "お腹まわりの2分"
         case (.appearance, .standard):
             baseTitle = "お腹まわりを整える10分"
         case (.appearance, .extended):
-            baseTitle = "見た目の土台を伸ばす15分以上"
+            baseTitle = "お腹まわりと体幹の15分以上"
         case (.upperBody, .rescue):
-            baseTitle = "胸と腕を2分で起こす"
+            baseTitle = "胸と腕の2分"
         case (.upperBody, .standard):
-            baseTitle = "胸と腕を育てる10分"
+            baseTitle = "胸と腕の10分"
         case (.upperBody, .extended):
-            baseTitle = "上半身の存在感を伸ばす15分以上"
+            baseTitle = "胸と腕を中心に15分以上"
         case (.ability, .rescue):
-            baseTitle = "動ける身体を2分で起こす"
+            baseTitle = "脚と体幹の2分"
         case (.ability, .standard):
-            baseTitle = "動く・支える力を育てる10分"
+            baseTitle = "脚と体幹の10分"
         case (.ability, .extended):
-            baseTitle = "テニスと抱っこを支える15分以上"
+            baseTitle = "脚と体幹を中心に15分以上"
         case (.balanced, .rescue):
-            baseTitle = "魅力と能力を2分で起こす"
+            baseTitle = "全身を動かす2分"
         case (.balanced, .standard):
-            baseTitle = "魅力と能力の土台をつくる10分"
+            baseTitle = "全身の10分"
         case (.balanced, .extended):
-            baseTitle = "魅力と能力を伸ばす15分以上"
+            baseTitle = "全身を使う15分以上"
         }
 
         switch variation {
@@ -290,13 +290,13 @@ enum WorkoutCatalog {
         let baseSubtitle: String
         switch focus {
         case .appearance:
-            baseSubtitle = type == .rescue ? "胸を押し、お腹を締める。まずは見た目の土台から" : "胸・脚・お腹を順番に使い、お腹まわりが整う土台をつくる"
+            baseSubtitle = type == .rescue ? "姿勢を保ちながら2種目を1周" : "お腹に力を入れながら、上半身と脚の種目も順番に"
         case .upperBody:
-            baseSubtitle = type == .rescue ? "胸を押す動きを2分だけ。細い腕と薄い胸を変える一歩" : "胸・肩・腕を順番に使い、上半身に厚みをつくる"
+            baseSubtitle = type == .rescue ? "胸と腕の動きを2種目で確認" : "胸、肩、腕を順番に使うメニュー"
         case .ability:
-            baseSubtitle = type == .rescue ? "しゃがむ・支えるを2分だけ。動ける身体を切らさない" : "脚・お尻・お腹を使い、テニスや抱っこを支える力を育てる"
+            baseSubtitle = type == .rescue ? "脚と体幹を使う2種目" : "脚、お尻、お腹を使って身体を支える練習"
         case .balanced:
-            baseSubtitle = type == .rescue ? "見た目と動ける力を、2分の一歩でつなぐ" : "押す・しゃがむ・支えるをまとめて、全身を伸ばす"
+            baseSubtitle = type == .rescue ? "2種目を1周" : "上半身、下半身、体幹を順番に"
         }
 
         if variation == 1 && type != .rescue {

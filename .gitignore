@@ -4,6 +4,8 @@ build/
 .build/
 .swiftpm/
 .firebase/
+.firebaserc
+*-debug.log
 functions/lib/
 functions/node_modules/
 functions/.env
