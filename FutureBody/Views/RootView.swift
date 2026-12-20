@@ -1,29 +1,28 @@
 import SwiftUI
 
 struct RootView: View {
+    private enum Destination { case today, log, team }
+    @State private var selection = Destination.today
+
     var body: some View {
-        TabView {
+        TabView(selection: $selection) {
             NavigationStack {
-                TodayView()
+                TodayView { selection = .log }
             }
-            .tabItem {
-                Label("今日", systemImage: "sun.max")
-            }
+            .tabItem { Label("今日", systemImage: "sun.max") }
+            .tag(Destination.today)
 
             NavigationStack {
-                ProgressViewScreen()
+                ProgressViewScreen { selection = .today }
             }
-            .tabItem {
-                Label("記録", systemImage: "chart.line.uptrend.xyaxis")
-            }
+            .tabItem { Label("記録", systemImage: "calendar") }
+            .tag(Destination.log)
 
             NavigationStack {
                 TeamView()
             }
-            .tabItem {
-                Label("仲間", systemImage: "person.2")
-            }
-
+            .tabItem { Label("仲間", systemImage: "person.2") }
+            .tag(Destination.team)
         }
     }
 }

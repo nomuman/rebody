@@ -1,292 +1,326 @@
 import SwiftUI
 
 struct TodayView: View {
+    let openLog: () -> Void
     @EnvironmentObject private var store: WorkoutStore
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showingState = false
     @State private var showingFuture = false
-    @State private var showingWorkout = false
     @State private var showingSettings = false
+    @State private var player: WorkoutSession?
+    @State private var confirmingDiscard = false
+    @State private var date = Date.now
+
+    private var plan: WorkoutPlan { store.inProgress?.plan ?? store.recommendedPlan }
+    private var resting: Bool { store.shouldRestToday }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                if !store.shouldRestToday {
-                    header
-                    durationChooser
+            VStack(alignment: .leading, spacing: 21) {
+                header
+                if resting {
+                    rest
+                } else {
+                    startSection
                 }
-                recommendationCard
-                if !store.shouldRestToday {
-                    coachCard
+                activity
+                if !resting, store.inProgress == nil {
+                    coach
                 }
-                weeklyCard
-                futureCard
+                Button {
+                    showingFuture = true
+                } label: {
+                    HStack {
+                        Label("目的別のメニューを見る", systemImage: "list.bullet.rectangle")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .imageScale(.small)
+                    }
+                    .font(AppFont.bold(16))
+                    .frame(minHeight: 44)
+                }
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 18)
+            .padding(.top, 4)
+            .padding(.bottom, 35)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemBackground))
-        .navigationTitle("Re:Body")
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: store.dailyState) {
-            await store.refreshCoachMessage()
+        .toolbar(.hidden, for: .navigationBar)
+        .task(id: CoachingInput(plan: plan.id, state: store.dailyState, paused: store.inProgress != nil)) {
+            if !resting && store.inProgress == nil { await store.refreshCoachMessage() }
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingSettings = true
-                } label: {
-                    Image(systemName: "gearshape")
-                }
-                .accessibilityLabel("設定")
-            }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            date = .now
         }
-        .sheet(isPresented: $showingState) {
-            DailyStateSheet()
-                .environmentObject(store)
-        }
-        .sheet(isPresented: $showingFuture) {
-            FutureScenarioSheet()
-        }
-        .sheet(isPresented: $showingWorkout) {
-            WorkoutPlayerView(plan: store.recommendedPlan)
-                .environmentObject(store)
+        .onAppear { date = .now }
+
+
+        .sheet(isPresented: $showingState) { DailyStateSheet() }
+        .sheet(isPresented: $showingFuture) { FutureScenarioSheet() }
+        .sheet(item: $player) { started in
+            WorkoutPlayerView(plan: started.plan, openLog: openLog)
         }
         .sheet(isPresented: $showingSettings) {
-            NavigationStack {
-                SettingsView()
-                    .environmentObject(store)
-            }
+            NavigationStack { SettingsView() }
+        }
+        .alert("途中のメニューを破棄しますか？", isPresented: $confirmingDiscard) {
+            Button("戻る", role: .cancel) {}
+            Button("破棄する", role: .destructive) { store.discardWorkout() }
+        } message: {
+            Text("今の再開位置が消えます。これまでに完了した記録は残ります。")
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(store.completedToday ? "今日のトレーニング完了" : "今日のトレーニング")
-                .font(AppFont.extraBold(26, relativeTo: .title))
-
-            Button {
-                showingState = true
-            } label: {
-                Label(stateSummary, systemImage: "slider.horizontal.3")
-                    .font(AppFont.bold(15, relativeTo: .body))
-                    .multilineTextAlignment(.leading)
-                    .frame(minHeight: 44)
+        HStack(spacing: 10) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            layout {
+                Text("Re:Body")
+                    .font(AppFont.extraBold(25, relativeTo: .title2))
+                    .accessibilityAddTraits(.isHeader)
+                Text(date, format: .dateTime.locale(Locale(identifier: "ja_JP")).month().day().weekday())
+                    .font(AppFont.bold(15, relativeTo: .subheadline))
+                    .foregroundStyle(AppColor.caption)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .accessibilityLabel("目的・体調を変える")
-            .accessibilityValue(stateSummary)
+            Spacer(minLength: 0)
+            Button { showingSettings = true } label: {
+                Image(systemName: "gearshape")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+                    .background(AppColor.accentSoft, in: Circle())
+            }
+            .accessibilityLabel("設定")
         }
     }
 
-    private var durationChooser: some View {
+    @ViewBuilder
+    private var startSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeading("今日は何分？")
-
-            HStack(spacing: 8) {
-                durationOption(minutes: 2, title: "2分", subtitle: "1周")
-                durationOption(minutes: 10, title: "10分", subtitle: "2周")
-                durationOption(minutes: 15, title: "15分以上", subtitle: "3周")
-            }
-
-            if store.dailyState.energy == .low && selectedDuration > 2 {
-                Label("疲れている日のおすすめは2分です", systemImage: "heart.text.square")
-                    .font(AppFont.regular(13, relativeTo: .caption))
-                    .foregroundStyle(.secondary)
-            }
+            TrainingCover(plan: plan, paused: store.inProgress != nil)
+            stateButton
         }
-        .cardSurface()
-    }
-
-    private func durationOption(minutes: Int, title: String, subtitle: String) -> some View {
-        let isSelected = selectedDuration == minutes
-
-        return Button {
-            chooseDuration(minutes)
-        } label: {
-            VStack(spacing: 4) {
-                Text(title)
-                    .font(AppFont.bold(18, relativeTo: .headline))
-                Text(subtitle)
-                    .font(AppFont.regular(11, relativeTo: .caption))
-                    .lineLimit(1)
+        if let session = store.inProgress, let exercise = session.exercise {
+            VStack(alignment: .leading, spacing: 11) {
+                SectionHeading("\(session.round)周目の続き", subtitle: "次は \(exercise.name)　\(exercise.target)")
+                ProgressView(value: Double(session.position), total: Double(session.total))
+                    .accessibilityLabel("メニューの進み具合")
+                Text("\(session.position) / \(session.total) 種目を完了。再開位置はこの端末に保存しています。")
+                    .font(AppFont.regular(14, relativeTo: .subheadline))
+                    .foregroundStyle(AppColor.caption)
+                startButton("続きから始める")
+                discardButton
             }
-            .foregroundStyle(isSelected ? .white : .primary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 11)
-            .background(isSelected ? AppColor.buttonFill : Color(uiColor: .tertiarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(title)のトレーニング")
-        .accessibilityValue(isSelected ? "選択中" : "未選択")
-    }
-
-    private var futureCard: some View {
-        Button {
-            showingFuture = true
-        } label: {
-            HStack(spacing: 16) {
-                ZStack {
-                    Circle()
-                        .fill(AppColor.warm)
-                        .frame(width: 72, height: 72)
-                    Image(systemName: "figure.strengthtraining.traditional")
-                        .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(.primary)
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                if store.dailyState.energy == .low {
+                    Text("今日は2分のメニューです。")
+                        .font(AppFont.regular(15))
+                } else {
+                    durations
                 }
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("目的別のメニュー")
-                        .font(AppFont.bold(18, relativeTo: .headline))
-                    Text("お腹、胸と腕、脚と体幹、全身")
-                        .font(AppFont.regular(14, relativeTo: .subheadline))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(.secondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .cardSurface()
-        .accessibilityHint("未来の自分のイメージを表示します")
-    }
-
-    private var coachCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label(store.coachSource == .onDevice ? "iPhone内のAIコーチ" : "今日のコーチ", systemImage: "sparkles")
-                    .font(AppFont.bold(16, relativeTo: .headline))
-                Spacer()
-                Button {
-                    Task {
-                        await store.refreshCoachMessage(force: true)
-                    }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("コーチのひとことを更新")
-            }
-
-            Text(store.coachMessage)
-                .font(AppFont.regular(15, relativeTo: .body))
-                .foregroundStyle(.primary)
-
-            Text(store.coachSource == .onDevice ? "今日の体調と最近の記録から、このiPhoneで作りました" : "今日の体調に合わせたヒントです")
-                .font(AppFont.regular(12, relativeTo: .caption))
-                .foregroundStyle(.secondary)
-        }
-        .cardSurface()
-    }
-
-    private var recommendationCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if store.shouldRestToday {
-                HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: "pause.circle.fill")
-                        .font(.system(size: 30))
-                        .foregroundStyle(AppColor.accent)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("今日は休む日")
-                            .font(AppFont.bold(20, relativeTo: .title3))
-                        Text("痛みがある日は、筋トレをしなくて大丈夫です。")
-                            .font(AppFont.regular(14, relativeTo: .subheadline))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Button("目的・体調を変える") {
-                    showingState = true
-                }
-                .buttonStyle(SecondaryButtonStyle())
-
-                Text("痛みが続く、または強くなる場合は運動をせず、専門家に相談してください。")
-                    .font(AppFont.regular(13, relativeTo: .caption))
-                    .foregroundStyle(.secondary)
-            } else {
-                let plan = store.recommendedPlan
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(plan.format)
-                        .font(AppFont.bold(14, relativeTo: .subheadline))
-                        .foregroundStyle(AppColor.accent)
-                    Text(plan.title)
-                        .font(AppFont.bold(21, relativeTo: .title3))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(store.completedToday ? "もう一度動くなら" : "今日のメニュー")
+                        .font(AppFont.extraBold(21, relativeTo: .title2))
                     Text(plan.exercises.map(\.name).joined(separator: "、"))
-                        .font(AppFont.regular(15, relativeTo: .body))
+                        .font(AppFont.regular(15))
+                        .foregroundStyle(Color.primary.opacity(0.78))
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                startButton("\(plan.type.durationLabel)を始める")
+            }
+        }
+    }
 
+    private func startButton(_ title: String) -> some View {
+        Button {
+            player = store.startWorkout()
+        } label: {
+            Label(title, systemImage: "play.fill")
+        }
+        .buttonStyle(PrimaryButtonStyle())
+    }
+
+    private var discardButton: some View {
+        Button("途中のメニューを破棄", role: .destructive) { confirmingDiscard = true }
+            .font(AppFont.regular(15, relativeTo: .subheadline))
+            .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    private var stateButton: some View {
+        Button { showingState = true } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "slider.horizontal.3")
+                Text("\(store.dailyState.focus.title)・\(store.dailyState.energy.title)・\(store.dailyState.bodyStatus.title)")
+                    .multilineTextAlignment(.leading)
+                Spacer()
+                Text("変更")
+                    .fixedSize()
+            }
+            .font(AppFont.bold(15, relativeTo: .subheadline))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("目的・体調を変える")
+        .accessibilityValue("\(store.dailyState.focus.title)、\(store.dailyState.energy.title)、\(store.dailyState.bodyStatus.title)")
+    }
+
+    private var durations: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            ForEach(SessionType.allCases) { kind in
+                let selected = plan.type == kind
                 Button {
-                    showingWorkout = true
+                    var state = store.dailyState
+                    state.availableMinutes = kind.minutes
+                    store.updateDailyState(state)
                 } label: {
-                    Label("\(store.recommendedPlan.type.durationLabel)を始める", systemImage: "play.fill")
+                    VStack(spacing: 3) {
+                        Text(kind.durationLabel)
+                            .font(AppFont.bold(18))
+                        Text("\(kind.rounds)周")
+                            .font(AppFont.regular(13, relativeTo: .caption))
+                    }
+                    .foregroundStyle(selected ? Color.white : AppColor.accent)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(selected ? AppColor.buttonFill : AppColor.accentSoft,
+                                in: RoundedRectangle(cornerRadius: 13))
                 }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(kind.durationLabel)のトレーニング")
+                .accessibilityValue("\(kind.rounds)周")
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .cardSurface()
     }
 
-    private var weeklyCard: some View {
-        HStack(spacing: 16) {
-            ProgressRing(progress: min(Double(store.completedThisWeek) / 3, 1))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(store.completedToday ? "今日の運動を記録しました" : "今週の運動")
-                    .font(AppFont.bold(17, relativeTo: .headline))
-                Text("\(store.completedThisWeek) / 3回")
-                    .font(AppFont.extraBold(25, relativeTo: .title2))
-                Text("メニューを最後まで終えると1回に数えます")
-                    .font(AppFont.regular(13, relativeTo: .caption))
-                    .foregroundStyle(.secondary)
+    private var rest: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            Image(systemName: "leaf.fill")
+                .font(.largeTitle)
+                .foregroundStyle(AppColor.accent)
+                .accessibilityHidden(true)
+            Text("今日は休む日")
+                .font(AppFont.extraBold(29))
+            Text("痛みがある日は運動を休みましょう。痛みが続く、または強くなる場合は専門家に相談してください。")
+                .font(AppFont.regular(16))
+            Button("目的・体調を変える") { showingState = true }
+                .buttonStyle(SecondaryButtonStyle())
+            if store.inProgress != nil {
+                Text("途中のメニューはこの端末に残っています。")
+                    .font(AppFont.regular(14))
+                discardButton
             }
         }
-        .cardSurface()
+        .padding(.vertical, 22)
     }
 
-    private var stateSummary: String {
-        "\(store.dailyState.focus.title) · \(store.dailyState.energy.title) · \(store.dailyState.bodyStatus.title)　変更"
-    }
-
-    private var selectedDuration: Int {
-        switch store.dailyState.availableMinutes {
-        case ...2:
-            return 2
-        case 3..<15:
-            return 10
-        default:
-            return 15
+    private var activity: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Divider()
+            Button(action: openLog) {
+                HStack {
+                    Text(store.completedToday ? "今日は完了" : "運動記録")
+                        .foregroundStyle(.primary)
+                        .font(AppFont.bold(18))
+                    Spacer()
+                    Text("今週 \(store.completedThisWeek)回")
+                        .font(AppFont.bold(17))
+                    Image(systemName: "chevron.right").imageScale(.small)
+                }
+                .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("記録の画面に移動します")
+            WeekStrip(week: WorkoutWeek(containing: date, records: store.records))
         }
     }
 
-    private func chooseDuration(_ minutes: Int) {
-        var state = store.dailyState
-        state.availableMinutes = minutes
-        store.updateDailyState(state)
+    private var coach: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Label(store.coachSource == .onDevice ? "iPhoneで作ったヒント" : "今日のヒント",
+                      systemImage: "lightbulb")
+                    .font(AppFont.bold(16))
+                Spacer()
+                Button {
+                    Task { await store.refreshCoachMessage(force: true) }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("ヒントを更新")
+            }
+            Text(store.coachMessage)
+                .font(AppFont.regular(15))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 16)
+        .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
-struct ProgressRing: View {
-    let progress: Double
+private struct CoachingInput: Equatable {
+    let plan: String
+    let state: DailyState
+    let paused: Bool
+}
+
+private struct TrainingCover: View {
+    let plan: WorkoutPlan
+    let paused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ZStack {
-            Circle()
-                .stroke(AppColor.accentSoft, lineWidth: 9)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(AppColor.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Image(systemName: "figure.strengthtraining.traditional")
-                .foregroundStyle(AppColor.accent)
+        VStack(alignment: .leading, spacing: 0) {
+            if typeSize >= .xxLarge {
+                copy.padding(20)
+            } else {
+                Image("TrainingDay")
+                    .resizable()
+                    .scaledToFit()
+                    .accessibilityHidden(true)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { bounds in
+                            copy
+                                .frame(width: bounds.size.width * 0.46 - 16,
+                                       height: bounds.size.height, alignment: .leading)
+                                .padding(.leading, 16)
+                        }
+                    }
+            }
         }
-        .frame(width: 66, height: 66)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("今週のトレーニング進捗")
-        .accessibilityValue("\(Int(progress * 100))パーセント")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(red: 0.04, green: 0.27, blue: 0.26))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var copy: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(paused ? "途中のメニュー" : plan.focus.title)
+                .font(AppFont.bold(16))
+                .foregroundStyle(Color(red: 1, green: 0.75, blue: 0.46))
+            HStack(alignment: .lastTextBaseline, spacing: 3) {
+                Text("\(plan.type.minutes)")
+                    .font(.system(size: 49, weight: .bold, design: .rounded)).monospacedDigit()
+                Text(plan.type == .extended ? "分以上" : "分")
+                    .font(AppFont.bold(17))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(plan.type.durationLabel)
+            .minimumScaleFactor(0.72)
+            .lineLimit(1)
+            Text(plan.format)
+                .font(AppFont.regular(14, relativeTo: .subheadline))
+        }
+        .foregroundStyle(.white)
     }
 }

@@ -7,6 +7,12 @@ enum AppColor {
             ? UIColor(red: 0.56, green: 0.88, blue: 0.80, alpha: 1)
             : UIColor(red: 0.13, green: 0.36, blue: 0.32, alpha: 1)
     })
+    static let caption = Color(uiColor: UIColor { traits in
+        if traits.accessibilityContrast == .high { return UIColor.label.resolvedColor(with: traits) }
+        return traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.74, green: 0.78, blue: 0.78, alpha: 1)
+            : UIColor(red: 0.31, green: 0.36, blue: 0.36, alpha: 1)
+    })
     static let accentSoft = accent.opacity(0.12)
     static let warm = Color.orange
     static let positive = Color(red: 0.18, green: 0.55, blue: 0.38)
@@ -86,7 +92,7 @@ struct SectionHeading: View {
             if let subtitle {
                 Text(subtitle)
                     .font(AppFont.regular(14, relativeTo: .subheadline))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColor.caption)
             }
         }
     }

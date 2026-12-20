@@ -195,6 +195,7 @@ struct Exercise: Identifiable, Codable, Hashable {
     let keyPoint: String
     let target: String
     let systemImage: String
+    var secondsPerSide: Int?
 }
 
 struct WorkoutPlan: Identifiable, Codable, Hashable {
@@ -319,13 +320,13 @@ enum WorkoutCatalog {
         case (.appearance, .standard, 0):
             return [pushup(id: "appearance-standard-push", target: "8〜12回"), reverseLunge(id: "appearance-standard-lunge", target: "左右8回"), deadBug(id: "appearance-standard-deadbug", target: "左右8回"), hipBridge(id: "appearance-standard-bridge", target: "12回")]
         case (.appearance, .standard, 1):
-            return [tempoPushup(id: "appearance-standard-tempo-push", target: "6〜10回"), splitSquat(id: "appearance-standard-split", target: "左右8回"), sidePlank(id: "appearance-standard-side", target: "左右20秒"), birdDog(id: "appearance-standard-bird-dog", target: "左右8回")]
+            return [tempoPushup(id: "appearance-standard-tempo-push", target: "6〜10回"), splitSquat(id: "appearance-standard-split", target: "左右8回"), sidePlank(id: "appearance-standard-side", seconds: 20), birdDog(id: "appearance-standard-bird-dog", target: "左右8回")]
         case (.appearance, .standard, _):
             return [inclinePushup(id: "appearance-standard-incline", target: "10〜15回"), lateralLunge(id: "appearance-standard-lateral", target: "左右8回"), hipBridge(id: "appearance-standard-bridge", target: "12回"), deadBug(id: "appearance-standard-deadbug", target: "左右8回")]
         case (.appearance, .extended, 0):
             return [pushup(id: "appearance-extended-push", target: "8〜12回"), pikePushup(id: "appearance-extended-pike", target: "6〜10回"), reverseLunge(id: "appearance-extended-lunge", target: "左右8回"), deadBug(id: "appearance-extended-deadbug", target: "左右10回"), hipBridge(id: "appearance-extended-bridge", target: "15回")]
         case (.appearance, .extended, 1):
-            return [narrowPushup(id: "appearance-extended-narrow", target: "6〜10回"), squat(id: "appearance-extended-squat", target: "12回"), sidePlank(id: "appearance-extended-side", target: "左右25秒"), birdDog(id: "appearance-extended-bird-dog", target: "左右10回")]
+            return [narrowPushup(id: "appearance-extended-narrow", target: "6〜10回"), squat(id: "appearance-extended-squat", target: "12回"), sidePlank(id: "appearance-extended-side", seconds: 25), birdDog(id: "appearance-extended-bird-dog", target: "左右10回")]
         case (.appearance, .extended, _):
             return [tempoPushup(id: "appearance-extended-tempo-push", target: "6〜10回"), lateralLunge(id: "appearance-extended-lateral", target: "左右10回"), singleLegBridge(id: "appearance-extended-single-bridge", target: "左右10回"), deadBug(id: "appearance-extended-deadbug", target: "左右10回")]
         case (.upperBody, .rescue, 0):
@@ -337,13 +338,13 @@ enum WorkoutCatalog {
         case (.upperBody, .standard, 0):
             return [pushup(id: "upper-standard-push", target: "8〜12回"), narrowPushup(id: "upper-standard-narrow", target: "5〜8回"), pikePushup(id: "upper-standard-pike", target: "6〜10回"), deadBug(id: "upper-standard-deadbug", target: "左右8回")]
         case (.upperBody, .standard, 1):
-            return [tempoPushup(id: "upper-standard-tempo-push", target: "6〜10回"), inclinePushup(id: "upper-standard-incline", target: "10〜15回"), proneYTW(id: "upper-standard-ytw", target: "各5回"), sidePlank(id: "upper-standard-side", target: "左右20秒")]
+            return [tempoPushup(id: "upper-standard-tempo-push", target: "6〜10回"), inclinePushup(id: "upper-standard-incline", target: "10〜15回"), proneYTW(id: "upper-standard-ytw", target: "各5回"), sidePlank(id: "upper-standard-side", seconds: 20)]
         case (.upperBody, .standard, _):
             return [pushup(id: "upper-standard-push", target: "8〜12回"), pikePushup(id: "upper-standard-pike", target: "6〜10回"), proneYTW(id: "upper-standard-ytw", target: "各5回"), birdDog(id: "upper-standard-bird-dog", target: "左右8回")]
         case (.upperBody, .extended, 0):
             return [pushup(id: "upper-extended-push", target: "8〜12回"), pikePushup(id: "upper-extended-pike", target: "6〜10回"), narrowPushup(id: "upper-extended-narrow", target: "5〜8回"), reverseLunge(id: "upper-extended-lunge", target: "左右8回"), deadBug(id: "upper-extended-deadbug", target: "左右10回")]
         case (.upperBody, .extended, 1):
-            return [tempoPushup(id: "upper-extended-tempo-push", target: "6〜10回"), inclinePushup(id: "upper-extended-incline", target: "10〜15回"), proneYTW(id: "upper-extended-ytw", target: "各6回"), sidePlank(id: "upper-extended-side", target: "左右25秒")]
+            return [tempoPushup(id: "upper-extended-tempo-push", target: "6〜10回"), inclinePushup(id: "upper-extended-incline", target: "10〜15回"), proneYTW(id: "upper-extended-ytw", target: "各6回"), sidePlank(id: "upper-extended-side", seconds: 25)]
         case (.upperBody, .extended, _):
             return [pushup(id: "upper-extended-push", target: "8〜12回"), narrowPushup(id: "upper-extended-narrow", target: "5〜8回"), proneYTW(id: "upper-extended-ytw", target: "各6回"), reverseLunge(id: "upper-extended-lunge", target: "左右10回")]
         case (.ability, .rescue, 0):
@@ -351,15 +352,15 @@ enum WorkoutCatalog {
         case (.ability, .rescue, 1):
             return [hipBridge(id: "ability-rescue-bridge", target: "10回"), birdDog(id: "ability-rescue-bird-dog", target: "左右6回")]
         case (.ability, .rescue, _):
-            return [calfRaise(id: "ability-rescue-calf", target: "15回"), sidePlank(id: "ability-rescue-side", target: "左右15秒")]
+            return [calfRaise(id: "ability-rescue-calf", target: "15回"), sidePlank(id: "ability-rescue-side", seconds: 15)]
         case (.ability, .standard, 0):
             return [squat(id: "ability-standard-squat", target: "12回"), reverseLunge(id: "ability-standard-lunge", target: "左右8回"), hipBridge(id: "ability-standard-bridge", target: "12回"), deadBug(id: "ability-standard-deadbug", target: "左右8回")]
         case (.ability, .standard, 1):
             return [splitSquat(id: "ability-standard-split", target: "左右8回"), lateralLunge(id: "ability-standard-lateral", target: "左右8回"), birdDog(id: "ability-standard-bird-dog", target: "左右8回"), hipBridge(id: "ability-standard-bridge", target: "12回")]
         case (.ability, .standard, _):
-            return [squat(id: "ability-standard-squat", target: "12回"), singleLegBridge(id: "ability-standard-single-bridge", target: "左右8回"), sidePlank(id: "ability-standard-side", target: "左右20秒"), calfRaise(id: "ability-standard-calf", target: "15回")]
+            return [squat(id: "ability-standard-squat", target: "12回"), singleLegBridge(id: "ability-standard-single-bridge", target: "左右8回"), sidePlank(id: "ability-standard-side", seconds: 20), calfRaise(id: "ability-standard-calf", target: "15回")]
         case (.ability, .extended, 0):
-            return [squat(id: "ability-extended-squat", target: "15回"), reverseLunge(id: "ability-extended-lunge", target: "左右10回"), hipBridge(id: "ability-extended-bridge", target: "15回"), sidePlank(id: "ability-extended-side", target: "左右20秒"), deadBug(id: "ability-extended-deadbug", target: "左右10回")]
+            return [squat(id: "ability-extended-squat", target: "15回"), reverseLunge(id: "ability-extended-lunge", target: "左右10回"), hipBridge(id: "ability-extended-bridge", target: "15回"), sidePlank(id: "ability-extended-side", seconds: 20), deadBug(id: "ability-extended-deadbug", target: "左右10回")]
         case (.ability, .extended, 1):
             return [splitSquat(id: "ability-extended-split", target: "左右10回"), lateralLunge(id: "ability-extended-lateral", target: "左右10回"), birdDog(id: "ability-extended-bird-dog", target: "左右10回"), deadBug(id: "ability-extended-deadbug", target: "左右10回")]
         case (.ability, .extended, _):
@@ -375,11 +376,11 @@ enum WorkoutCatalog {
         case (.balanced, .standard, 1):
             return [inclinePushup(id: "balanced-standard-incline", target: "10〜15回"), reverseLunge(id: "balanced-standard-lunge", target: "左右8回"), proneYTW(id: "balanced-standard-ytw", target: "各5回"), birdDog(id: "balanced-standard-bird-dog", target: "左右8回")]
         case (.balanced, .standard, _):
-            return [tempoPushup(id: "balanced-standard-tempo-push", target: "6〜10回"), lateralLunge(id: "balanced-standard-lateral", target: "左右8回"), sidePlank(id: "balanced-standard-side", target: "左右20秒"), hipBridge(id: "balanced-standard-bridge", target: "12回")]
+            return [tempoPushup(id: "balanced-standard-tempo-push", target: "6〜10回"), lateralLunge(id: "balanced-standard-lateral", target: "左右8回"), sidePlank(id: "balanced-standard-side", seconds: 20), hipBridge(id: "balanced-standard-bridge", target: "12回")]
         case (.balanced, .extended, 0):
             return [pushup(id: "balanced-extended-push", target: "8〜12回"), reverseLunge(id: "balanced-extended-lunge", target: "左右8回"), pikePushup(id: "balanced-extended-pike", target: "6〜10回"), deadBug(id: "balanced-extended-deadbug", target: "左右10回"), hipBridge(id: "balanced-extended-bridge", target: "15回")]
         case (.balanced, .extended, 1):
-            return [narrowPushup(id: "balanced-extended-narrow", target: "5〜8回"), squat(id: "balanced-extended-squat", target: "15回"), proneYTW(id: "balanced-extended-ytw", target: "各6回"), sidePlank(id: "balanced-extended-side", target: "左右25秒")]
+            return [narrowPushup(id: "balanced-extended-narrow", target: "5〜8回"), squat(id: "balanced-extended-squat", target: "15回"), proneYTW(id: "balanced-extended-ytw", target: "各6回"), sidePlank(id: "balanced-extended-side", seconds: 25)]
         case (.balanced, .extended, _):
             return [tempoPushup(id: "balanced-extended-tempo-push", target: "6〜10回"), splitSquat(id: "balanced-extended-split", target: "左右10回"), singleLegBridge(id: "balanced-extended-single-bridge", target: "左右10回"), birdDog(id: "balanced-extended-bird-dog", target: "左右10回")]
         }
@@ -449,7 +450,7 @@ enum WorkoutCatalog {
         Exercise(id: id, name: "カーフレイズ", detail: "足の親指のつけ根で床を押し、かかとを上げる", purpose: "ふくらはぎ・足首", steps: ["足を腰幅に開き、壁に指を添えて立つ", "足の親指のつけ根で床を押し、かかとをゆっくり上げる", "一番上で一度止まり、ゆっくり下ろす"], keyPoint: "足首を外へ倒さず、まっすぐ上下する", target: target, systemImage: "figure.strengthtraining.traditional")
     }
 
-    private static func sidePlank(id: String, target: String) -> Exercise {
-        Exercise(id: id, name: "サイドプランク", detail: "身体を横向きにして、一直線を保つ", purpose: "脇腹・体幹", steps: ["横向きでひじを肩の真下につき、ひざを曲げる", "腰を持ち上げ、頭からひざまでを一直線にする", "呼吸を続けながら姿勢を保ち、反対側も行う"], keyPoint: "腰が落ちる前に終え、痛みがあれば中止する", target: target, systemImage: "figure.core.training")
+    private static func sidePlank(id: String, seconds: Int) -> Exercise {
+        Exercise(id: id, name: "サイドプランク", detail: "身体を横向きにして、一直線を保つ", purpose: "脇腹・体幹", steps: ["横向きでひじを肩の真下につき、ひざを曲げる", "腰を持ち上げ、頭からひざまでを一直線にする", "呼吸を続けながら姿勢を保ち、反対側も行う"], keyPoint: "腰が落ちる前に終え、痛みがあれば中止する", target: "左右\(seconds)秒", systemImage: "figure.core.training", secondsPerSide: seconds)
     }
 }
