@@ -34,6 +34,7 @@ service cloud.firestore {
         || (
           resource != null
           && resource.data.sharingEnabled == true
+          && get(/databases/$(database)/documents/users/$(userId)).data.socialSettings.sharingEnabled == true
           && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(userId))
           && get(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(userId)).data.status == "accepted"
         )

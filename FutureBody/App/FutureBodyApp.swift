@@ -7,7 +7,8 @@ struct FutureBodyApp: App {
     @StateObject private var store: WorkoutStore
 
     init() {
-        if FirebaseApp.app() == nil, FirebaseOptions.defaultOptions() != nil {
+        if Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil,
+           FirebaseApp.app() == nil, FirebaseOptions.defaultOptions() != nil {
             FirebaseApp.configure()
         }
         _store = StateObject(wrappedValue: WorkoutStore())

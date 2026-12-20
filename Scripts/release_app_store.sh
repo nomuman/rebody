@@ -4,19 +4,33 @@ set -euo pipefail
 
 script_directory=${0:A:h}
 repository_root=${script_directory:h}
-archive_path=${ARCHIVE_PATH:-/tmp/rebody-release.xcarchive}
-export_path=${EXPORT_PATH:-/tmp/rebody-release-export}
-team_id=W7WQFW7K74
-export_destination=${EXPORT_DESTINATION:-upload}
-
-cd "$repository_root"
-
-if ! security find-identity -v -p codesigning | rg -q "Apple Distribution:.*\\(${team_id}\\)"; then
-  echo "配布証明書はMacに未登録です。Xcodeの自動署名で作成を試みます。"
+team_id=${DEVELOPMENT_TEAM:-}
+if [[ ! "$team_id" =~ '^[A-Z0-9]{10}$' ]]; then
+  echo "環境変数 DEVELOPMENT_TEAM に署名用のチーム ID を指定してください。" >&2
+  exit 1
 fi
 
-export_options=$(mktemp /tmp/rebody-export-options.XXXXXX.plist)
-trap 'find "$export_options" -depth -delete 2>/dev/null || true' EXIT
+export_destination=${EXPORT_DESTINATION:-export}
+case "$export_destination" in
+  upload|export) destination="$export_destination" ;;
+  api-upload)
+    : "${ASC_API_KEY_ID:?ASC_API_KEY_ID が必要です}" "${ASC_ISSUER_ID:?ASC_ISSUER_ID が必要です}"
+    destination=export
+    ;;
+  *) echo "EXPORT_DESTINATION は export、upload、api-upload のいずれかです。" >&2; exit 1 ;;
+esac
+
+cd "$repository_root"
+release_dir=$(mktemp -d "${TMPDIR:-/tmp}/rebody.XXXXXXXX")
+archive_path=${ARCHIVE_PATH:-$release_dir/ReBody.xcarchive}
+export_path=${EXPORT_PATH:-$release_dir/export}
+if [[ -e "$archive_path" || -L "$archive_path" || -e "$export_path" || -L "$export_path" ]]; then
+  echo "出力先が存在します。新しいパスを指定してください。" >&2
+  rmdir "$release_dir"
+  exit 1
+fi
+export_options="$release_dir/ExportOptions.plist"
+trap 'rm -f -- "$export_options"' EXIT
 
 cat > "$export_options" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -24,7 +38,7 @@ cat > "$export_options" <<PLIST
 <plist version="1.0">
 <dict>
 	<key>destination</key>
-	<string>${export_destination}</string>
+	<string>${destination}</string>
 	<key>method</key>
 	<string>app-store-connect</string>
 	<key>signingStyle</key>
@@ -47,9 +61,9 @@ xcodebuild \
   -archivePath "$archive_path" \
   -allowProvisioningUpdates \
   -jobs 1 \
+  DEVELOPMENT_TEAM="$team_id" \
   archive
 
-find "$export_path" -depth -delete 2>/dev/null || true
 xcodebuild \
   -exportArchive \
   -archivePath "$archive_path" \
@@ -70,13 +84,11 @@ fi
 
 echo "IPA: $ipa_path"
 
-if [[ -n "${ASC_API_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" ]]; then
+if [[ "$export_destination" == "api-upload" ]]; then
   xcrun altool \
     --upload-app \
     --type ios \
     --file "$ipa_path" \
     --apiKey "$ASC_API_KEY_ID" \
     --apiIssuer "$ASC_ISSUER_ID"
-else
-  echo "ASC_API_KEY_ID と ASC_ISSUER_ID が未設定のため、アップロードは行っていません。"
 fi

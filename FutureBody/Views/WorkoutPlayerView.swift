@@ -99,7 +99,7 @@ struct WorkoutPlayerView: View {
                                 .font(AppFont.bold(14, relativeTo: .subheadline))
                                 .foregroundStyle(.white)
                                 .frame(width: 26, height: 26)
-                                .background(AppColor.accent)
+                                .background(AppColor.buttonFill)
                                 .clipShape(Circle())
 
                             Text(step)
@@ -185,10 +185,10 @@ struct WorkoutPlayerView: View {
                 .foregroundStyle(AppColor.positive)
 
             VStack(spacing: 8) {
-                Text("今日の身体を更新しました")
+                Text("運動を記録しました")
                     .font(AppFont.extraBold(27, relativeTo: .title))
                     .multilineTextAlignment(.center)
-                Text("\(plan.type.durationLabel)の行動が、魅力と能力の土台になります。")
+                Text("\(plan.type.durationLabel)のメニューを\(plan.rounds)周終えました。")
                     .font(AppFont.regular(16, relativeTo: .body))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -196,7 +196,7 @@ struct WorkoutPlayerView: View {
 
             Spacer()
 
-            Button("自由時間に戻る") {
+            Button("閉じる") {
                 dismiss()
             }
             .buttonStyle(PrimaryButtonStyle())
