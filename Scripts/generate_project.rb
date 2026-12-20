@@ -41,7 +41,6 @@ target.build_configurations.each do |configuration|
   configuration.build_settings["SUPPORTS_MACCATALYST"] = "NO"
   configuration.build_settings["OTHER_LDFLAGS"] = "$(inherited) -ObjC"
   configuration.build_settings["CODE_SIGN_STYLE"] = "Automatic"
-  configuration.build_settings["DEVELOPMENT_TEAM"] = "W7WQFW7K74"
   configuration.build_settings["CURRENT_PROJECT_VERSION"] = "13"
   configuration.build_settings["MARKETING_VERSION"] = "1.0.0"
   configuration.build_settings["ASSETCATALOG_COMPILER_APPICON_NAME"] = "AppIcon"
@@ -57,7 +56,6 @@ test_target.build_configurations.each do |configuration|
   configuration.build_settings["SUPPORTED_PLATFORMS"] = "iphoneos iphonesimulator"
   configuration.build_settings["GENERATE_INFOPLIST_FILE"] = "YES"
   configuration.build_settings["TARGETED_DEVICE_FAMILY"] = "1"
-  configuration.build_settings["DEVELOPMENT_TEAM"] = "W7WQFW7K74"
   configuration.build_settings["TEST_HOST"] = "$(BUILT_PRODUCTS_DIR)/FutureBody.app/FutureBody"
   configuration.build_settings["BUNDLE_LOADER"] = "$(TEST_HOST)"
 end

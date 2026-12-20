@@ -4,6 +4,7 @@ struct SettingsView: View {
     @EnvironmentObject private var store: WorkoutStore
     @Environment(\.dismiss) private var dismiss
     @State private var reminderRequestInProgress = false
+    @State private var reminderFailed = false
     @State private var showingDeleteConfirmation = false
     @State private var deletingData = false
     @State private var showingDeleteSuccess = false
@@ -12,27 +13,29 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("20:50に2分のきっかけを通知", isOn: Binding(
+                Toggle("毎日20:50に通知", isOn: Binding(
                     get: { store.reminderEnabled },
                     set: { enabled in
                         if enabled {
                             reminderRequestInProgress = true
                             Task {
-                                _ = await store.requestReminderPermission()
-                                await MainActor.run {
-                                    reminderRequestInProgress = false
-                                }
+                                reminderFailed = !(await store.requestReminderPermission())
+                                reminderRequestInProgress = false
                             }
                         } else {
                             store.disableReminder()
                         }
                     }
                 ))
-                .disabled(reminderRequestInProgress)
+                .disabled(reminderRequestInProgress || deletingData)
             } header: {
                 Text("通知")
             } footer: {
-                Text("忘れていても思い出せるように、1日1回だけ届きます。")
+                if reminderFailed {
+                    Text("通知を登録できませんでした。iPhoneの「設定」で通知を許可してから、もう一度お試しください。")
+                } else {
+                    Text("このiPhoneで、トレーニングの時間をお知らせします。")
+                }
             }
 
             Section {
@@ -41,12 +44,12 @@ struct SettingsView: View {
             } header: {
                 Text("データ")
             } footer: {
-                Text("トレーニング記録と今日の状態だけを匿名で同期します。写真は送信しません。AIコーチの処理はこのiPhone内で行います。")
+                Text("同期時は、今日の状態と運動記録を匿名アカウントに保存します。コーチの文章はこのiPhone内で作ります。")
             }
 
             Section {
                 Text("LINE Seed JP")
-                Text("LINE Seed JPをSIL Open Font License 1.1に従って使用しています。")
+                Text("© LY Corporation. SIL Open Font License 1.1")
                     .font(AppFont.regular(13, relativeTo: .caption))
                     .foregroundStyle(.secondary)
             } header: {
@@ -54,7 +57,7 @@ struct SettingsView: View {
             }
 
             Section {
-                Text("写真は収集しません。Firebaseには匿名アカウント、今日の状態、トレーニング完了記録を保存します。AIコーチの入力と生成結果は外部へ送信しません。")
+                Text("「仲間」で共有をオンにすると、友達に表示名、活動日数、最終運動日が見えます。友達の通知を受け取るときは、通知先を識別するトークンをFirebaseに保存します。")
                     .font(AppFont.regular(14, relativeTo: .subheadline))
                     .foregroundStyle(.secondary)
             } header: {

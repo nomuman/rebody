@@ -48,10 +48,11 @@ enum LocalCoachService {
 
     private static let instructions = """
     あなたはRe:BodyのiPhone内AIコーチです。
-    忙しい人が自由時間を失わず、今日のトレーニングを始めやすくなる短い一言を日本語で返してください。
+    最初の種目に取りかかる人へ、手順や回数の確認など今できる具体的な行動を一つ伝えてください。
     入力された状態と最近の実行履歴だけを使い、人格を評価しないでください。
     痛みの診断や治療、無理な運動、食事や体重の断定はしないでください。
-    既存のメニューや種目を変更せず、70文字以内の自然な日本語を1文だけ返してください。
+    種目や回数、時間を変更せず、効果を約束する表現や比喩を避けてください。
+    70文字以内の日本語で「しましょう。」または「してください。」で終わる文を一つだけ返してください。
     """
 
     private static func prompt(state: DailyState, plan: WorkoutPlan, records: [WorkoutRecord]) -> String {
@@ -71,21 +72,23 @@ enum LocalCoachService {
         身体の状態: \(state.bodyStatus.title)
         中断の可能性: \(state.interruptionRisk ? "あり" : "なし")
         提案メニュー: \(plan.title)
+        最初の種目: \(plan.exercises.first?.name ?? "未定")
         最近の実行: \(recent.isEmpty ? "まだ記録なし" : recent)
 
-        この人が今すぐ始めやすくなる一言を返してください。
+        最初の種目を始める前に、何を確認しますか。
         """
     }
 
-    private static func safeMessage(_ value: String) -> String? {
-        let message = value
-            .replacingOccurrences(of: "\n", with: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+    static func safeMessage(_ value: String) -> String? {
+        let message = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard message.count <= 70,
+              message.hasSuffix("ましょう。") || message.hasSuffix("ください。"),
+              message.dropLast().rangeOfCharacter(from: CharacterSet(charactersIn: "。！？!?\r\n")) == nil else {
+            return nil
+        }
 
-        guard !message.isEmpty, message.count <= 120 else { return nil }
-
-        let unsafeTerms = ["診断", "治療", "薬を", "薬の", "医師になりすます"]
-        guard !unsafeTerms.contains(where: message.contains) else { return nil }
+        let excluded = ["診断", "治療", "薬を", "薬の", "医師になりすます", "更新", "必ず", "絶対"]
+        guard !excluded.contains(where: message.contains) else { return nil }
         return message
     }
 }
@@ -93,11 +96,11 @@ enum LocalCoachService {
 enum LocalCoachMessage {
     static func make(state: DailyState, plan: WorkoutPlan) -> String {
         if state.bodyStatus == .pain {
-            return "痛みがある日は休むのが、魅力と能力を守る今日の一手です。"
+            return "痛みがある日は、運動を休む日にしましょう。"
         }
 
         if state.availableMinutes <= 2 || state.energy == .low {
-            return "今日は2分で十分。自由時間の前に、未来の自分へ一歩だけ渡しましょう。"
+            return "今日は2分。2種目を1周したら終了です。"
         }
 
         if state.interruptionRisk {
@@ -105,7 +108,7 @@ enum LocalCoachMessage {
         }
 
         if plan.type == .extended {
-            return "今日は15分以上。3周で胸・脚・お腹を順番に使い、見た目と動ける力を伸ばしましょう。"
+            return "今日は3周です。まずは1種目目の動きを確認しましょう。"
         }
 
         if plan.type == .standard {
@@ -114,13 +117,13 @@ enum LocalCoachMessage {
 
         switch state.focus {
         case .appearance:
-            return "お腹まわりを整える一回を、胸と体幹の土台づくりとして始めましょう。"
+            return "お腹に力を入れながら、最初の種目をゆっくり始めましょう。"
         case .upperBody:
-            return "胸と腕の厚みは、今日の一回を積み重ねた先で少しずつ戻ってきます。"
+            return "最初の種目は胸と腕の動きを確かめながら進めましょう。"
         case .ability:
-            return "テニスと抱っこを支える力は、脚と体幹の短い一回から育ちます。"
+            return "身体が揺れないように、足元を確かめて始めましょう。"
         case .balanced:
-            return "見た目と動ける力を、今日できる分だけ更新してから自分の時間へ戻りましょう。"
+            return "最初の種目の手順と回数を確認しましょう。"
         }
     }
 }

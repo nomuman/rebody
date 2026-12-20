@@ -1,3 +1,4 @@
+import FirebaseCore
 import FirebaseMessaging
 import UIKit
 import UserNotifications
@@ -8,11 +9,14 @@ final class FutureBodyAppDelegate: NSObject, UIApplicationDelegate, UNUserNotifi
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        Messaging.messaging().delegate = self
+        if FirebaseApp.app() != nil {
+            Messaging.messaging().delegate = self
+        }
         return true
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        guard FirebaseApp.app() != nil else { return }
         Messaging.messaging().apnsToken = deviceToken
     }
 
