@@ -2,6 +2,24 @@ import XCTest
 @testable import FutureBody
 
 final class TrainingTests: XCTestCase {
+    func testProtectsTimerOnlyBetweenStartingAndFinishingBothSides() {
+        var timer = IntervalTimer(seconds: 20)
+        XCTAssertFalse(timer.hasUnfinishedTime(at: 0))
+        timer.start(at: 0)
+        XCTAssertTrue(timer.hasUnfinishedTime(at: 3))
+        timer.pause(at: 7)
+        XCTAssertTrue(timer.hasUnfinishedTime(at: 23))
+        timer.start(at: 25)
+        XCTAssertTrue(timer.hasUnfinishedTime(at: 38))
+        timer.startOtherSide(at: 39)
+        XCTAssertTrue(timer.hasUnfinishedTime(at: 58.99))
+        XCTAssertFalse(timer.hasUnfinishedTime(at: 59))
+        timer.pause(at: 59)
+        XCTAssertFalse(timer.hasUnfinishedTime(at: 60))
+        timer.reset()
+        XCTAssertFalse(timer.hasUnfinishedTime(at: 61))
+    }
+
     func testEveryWorkoutVisitsEachStepInOrderAndFinishesOnlyOnce() throws {
         for plan in WorkoutCatalog.all {
             var session = WorkoutSession(plan: plan)

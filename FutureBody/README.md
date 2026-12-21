@@ -1,14 +1,12 @@
-# Re:Body アプリ本体
+# Re:Body のアプリ本体
 
-このディレクトリにはSwiftUIの画面、運動メニュー、記録の保存、Firebaseとの接続、端末内AIコーチの実装があります。Xcodeのプロジェクト名は `FutureBody` です。
+Xcodeのターゲット名は `FutureBody` です。[起動手順とテスト](../README.md#シミュレーターで試す)はリポジトリのREADMEにあります。
 
-機能、起動条件、外部サービスの設定、未実装の範囲は [リポジトリのREADME](../README.md) にまとめています。
-
-| 場所 | 内容 |
-|---|---|
-| [Views](Views) | ホーム、運動、記録、設定、仲間の画面 |
-| [Models](Models) | 今日の状態と運動メニュー |
-| [Store](Store) | 記録の端末内保存と同期 |
-| [Services](Services) | Firebase同期、仲間機能、端末内AIコーチ |
-
-AIコーチは運動メニューを生成せず、始めるための一言を作ります。仲間機能と通知には、アプリ本体に加えてサーバーと配信サービスの設定が必要です。
+| 確認したいこと | 最初に読むファイル |
+| --- | --- |
+| 時間と体調でメニューが変わる条件 | [WorkoutStore.swift](Store/WorkoutStore.swift) |
+| 種目の順番、手順、回数 | [Workout.swift](Models/Workout.swift) |
+| 中断後に再開できる条件 | [Training.swift](Models/Training.swift) |
+| メニューの見比べ方 | [MenuPicker.swift](Views/MenuPicker.swift) |
+| 端末でのヒント選択 | [LocalCoachService.swift](Services/LocalCoachService.swift) |
+| 招待、共有、通知 | [FriendService.swift](Services/FriendService.swift) |

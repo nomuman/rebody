@@ -12,7 +12,7 @@
 		295CE0F7CE915D9A507C5A0B /* WorkoutStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0088C7B8FD7B0C472C7B3A1 /* WorkoutStoreTests.swift */; };
 		FCD8F18B72AD455986F7FC11 /* TrainingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDFD5E40563B471994683970 /* TrainingTests.swift */; };
 		29AFA536E5BC0575B186454D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41059608AA6696F8B185B3B7 /* Foundation.framework */; };
-		2E36A6F18341EA5915796E52 /* FutureScenarioSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337F5DF75878D9CA1E8F12F8 /* FutureScenarioSheet.swift */; };
+		2E36A6F18341EA5915796E52 /* MenuPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337F5DF75878D9CA1E8F12F8 /* MenuPicker.swift */; };
 		313FFB43739F659875648FCC /* FriendService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C744A460635958A7FBD150EB /* FriendService.swift */; };
 		3952210CDAC6FEE716482356 /* LINESeedJP-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = ABAC9B073640E3651345DB68 /* LINESeedJP-Regular.ttf */; };
 		4DF77EFE85E25BF3B959E96B /* TeamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136C9681E86C7D2DA747E753 /* TeamView.swift */; };
@@ -53,7 +53,7 @@
 		26E2F302B058FBA361F2C5EB /* Workout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Workout.swift; path = FutureBody/Models/Workout.swift; sourceTree = "<group>"; };
 		4CA3743F24AC447AAA74E49A /* Training.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Training.swift; path = FutureBody/Models/Training.swift; sourceTree = "<group>"; };
 		310FA3CE75E1BF47B59FC911 /* WorkoutStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WorkoutStore.swift; path = FutureBody/Store/WorkoutStore.swift; sourceTree = "<group>"; };
-		337F5DF75878D9CA1E8F12F8 /* FutureScenarioSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FutureScenarioSheet.swift; path = FutureBody/Views/FutureScenarioSheet.swift; sourceTree = "<group>"; };
+		337F5DF75878D9CA1E8F12F8 /* MenuPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MenuPicker.swift; path = FutureBody/Views/MenuPicker.swift; sourceTree = "<group>"; };
 		3C28159A6AB3DAD0465D1231 /* DesignSystem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DesignSystem.swift; path = FutureBody/App/DesignSystem.swift; sourceTree = "<group>"; };
 		41059608AA6696F8B185B3B7 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS14.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		41DAB5584430F841B8461BA9 /* LINESeedJP-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "LINESeedJP-Bold.ttf"; path = "FutureBody/Resources/Fonts/LINESeedJP-Bold.ttf"; sourceTree = "<group>"; };
@@ -113,7 +113,7 @@
 				F75B049564FD293490CE3ADE /* LocalCoachService.swift */,
 				310FA3CE75E1BF47B59FC911 /* WorkoutStore.swift */,
 				5FA1181366BF6EC02BA275AB /* DailyStateSheet.swift */,
-				337F5DF75878D9CA1E8F12F8 /* FutureScenarioSheet.swift */,
+				337F5DF75878D9CA1E8F12F8 /* MenuPicker.swift */,
 				61F36F4DAD4F6718C56F9829 /* ProgressViewScreen.swift */,
 				024AA5DDECBDDD8BD3F892D7 /* RootView.swift */,
 				7F79DAF8A314DBDCD5359952 /* SettingsView.swift */,
@@ -317,7 +317,7 @@
 				C18EAEF3C278EA631E99DE2D /* LocalCoachService.swift in Sources */,
 				F8875057C3A2746CC27315C8 /* WorkoutStore.swift in Sources */,
 				C034E4591EE02F5CE150AFF3 /* DailyStateSheet.swift in Sources */,
-				2E36A6F18341EA5915796E52 /* FutureScenarioSheet.swift in Sources */,
+				2E36A6F18341EA5915796E52 /* MenuPicker.swift in Sources */,
 				AAC38B071E41B6C0DBD11344 /* ProgressViewScreen.swift in Sources */,
 				FF6AA08C96FF30A7504E4376 /* RootView.swift in Sources */,
 				692A45DDB2B800DEAAA202C0 /* SettingsView.swift in Sources */,

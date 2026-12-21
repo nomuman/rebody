@@ -4,6 +4,50 @@ import UserNotifications
 
 @MainActor
 final class WorkoutStoreTests: XCTestCase {
+    func testChoosingAMenuPersistsOnlyTheFocusAndStartsThePreviewedExercises() throws {
+        let defaults = testDefaults()
+        let store = WorkoutStore(syncEnabled: false, userDefaults: defaults)
+        XCTAssertFalse(store.hasCloudConfiguration)
+        var state = DailyState(availableMinutes: 15, energy: .high, interruptionRisk: false)
+        store.updateDailyState(state)
+        let options = store.menuOptions
+        XCTAssertEqual(options.map(\.focus), FocusArea.allCases)
+        XCTAssertTrue(options.allSatisfy { $0.type == .extended })
+        XCTAssertEqual(store.dailyState, state)
+        let preview = try XCTUnwrap(options.first { $0.focus == .upperBody })
+        store.selectMenu(preview)
+        state.focus = .upperBody
+        let reopened = WorkoutStore(syncEnabled: false, userDefaults: defaults)
+        XCTAssertEqual(reopened.dailyState, state)
+        XCTAssertEqual(reopened.startWorkout()?.plan, preview)
+        XCTAssertTrue(reopened.menuOptions.isEmpty)
+        reopened.selectMenu(options[0])
+        XCTAssertEqual(reopened.inProgress?.plan, preview)
+        XCTAssertEqual(reopened.dailyState, state)
+    }
+
+    func testAStaleMenuCannotOverrideRestOrLowEnergy() throws {
+        let store = WorkoutStore(syncEnabled: false, userDefaults: testDefaults())
+        let longPlan = try XCTUnwrap(store.menuOptions.first { $0.focus == .balanced })
+        store.updateDailyState(DailyState(availableMinutes: 15, energy: .low))
+        store.selectMenu(longPlan)
+        XCTAssertEqual(store.dailyState.focus, .appearance)
+        XCTAssertEqual(store.menuOptions.count, FocusArea.allCases.count)
+        XCTAssertTrue(store.menuOptions.allSatisfy { $0.type == .rescue })
+        store.updateDailyState(DailyState(bodyStatus: .pain))
+        XCTAssertTrue(store.menuOptions.isEmpty)
+        store.selectMenu(longPlan)
+        XCTAssertNil(store.startWorkout())
+    }
+
+    func testLocalHintRefersToTheFirstMovementOrHowToPause() throws {
+        let plan = WorkoutCatalog.standard
+        let exercise = try XCTUnwrap(plan.exercises.first)
+        let uninterrupted = DailyState(interruptionRisk: false)
+        XCTAssertTrue(LocalCoachMessage.make(state: uninterrupted, plan: plan).contains(exercise.keyPoint))
+        XCTAssertTrue(LocalCoachMessage.make(state: DailyState(), plan: plan).contains("後で続ける"))
+    }
+
     func testSecondSideResumesPausedWithoutRunningDuringRelaunch() throws {
         let defaults = testDefaults()
         let plan = WorkoutCatalog.plan(for: .appearance, type: .standard, variation: 1)
@@ -258,6 +302,17 @@ final class WorkoutStoreTests: XCTestCase {
         XCTAssertTrue(reset.records.isEmpty)
     }
 
+    func testInviteTrimsInputAndRejectsInvalidCodesBeforeSending() async {
+        XCTAssertEqual(FriendsStore.invite("  abcd2345\n"), "ABCD2345")
+        for input in ["", "ABCDE23", "A2BC D347", "ABCDEFGHI", "ABCD0123", "一BCD2345"] {
+            XCTAssertNil(FriendsStore.invite(input))
+        }
+        let friends = FriendsStore()
+        let accepted = await friends.acceptInviteCode("invalid")
+        XCTAssertFalse(accepted)
+        XCTAssertNotNil(friends.errorMessage)
+    }
+
     func testHiddenFriendCanBeRemovedWithoutDisplayingPrivateActivity() {
         let profile = FriendProfile.hidden(id: "linked")
         XCTAssertEqual(profile.id, "linked")
@@ -265,13 +320,31 @@ final class WorkoutStoreTests: XCTestCase {
         XCTAssertEqual(profile.lastWorkoutLabel, "活動は非公開です")
     }
 
-    func testCoachFallsBackForFragmentsOrMultipleSuggestions() {
-        XCTAssertNil(LocalCoachService.safeMessage("10分のいつでも始められるお腹まわりを今すぐ。"))
-        XCTAssertNil(LocalCoachService.safeMessage("今日は身体を更新しましょう。"))
-        XCTAssertNil(LocalCoachService.safeMessage("少し休みましょう。次は走りましょう。"))
-        XCTAssertNil(LocalCoachService.safeMessage(String(repeating: "あ", count: 70) + "です。"))
-        let valid = "最初の種目は、動き方を確認してから始めましょう。"
-        XCTAssertEqual(LocalCoachService.safeMessage("  \(valid)\n"), valid)
+    func testOnlyKnownHintsCanAppearEvenWhenTheModelReturnsText() {
+        let options = ["最初の種目", "中断の手順", "記録の残し方"]
+        for output in ["", "0", "-1", "4", "2.0", "2番", "2\n3", "マットの場所を確認してください。"] {
+            XCTAssertNil(LocalCoachService.pick(output, from: options))
+        }
+        XCTAssertEqual(LocalCoachService.pick(" 2\n", from: options), options[1])
+        XCTAssertNil(LocalCoachService.pick("1", from: []))
+    }
+
+    func testAllMenuHintsReferToTheCurrentMenu() throws {
+        for plan in WorkoutCatalog.all {
+            let state = DailyState(availableMinutes: plan.type.minutes, focus: plan.focus)
+            let hints = LocalCoachMessage.options(state: state, plan: plan)
+            let exercise = try XCTUnwrap(plan.exercises.first)
+            XCTAssertTrue(hints.contains { $0.contains(exercise.keyPoint) })
+            let setup = try XCTUnwrap(exercise.steps.first)
+            XCTAssertTrue(hints.contains(setup))
+            XCTAssertFalse(hints.contains { $0.contains(exercise.target) })
+            XCTAssertEqual(Set(hints).count, hints.count)
+            var resting = state
+            resting.bodyStatus = .pain
+            let rest = LocalCoachMessage.options(state: resting, plan: plan)
+            XCTAssertEqual(rest.count, 1)
+            XCTAssertTrue(rest[0].contains("休む"))
+        }
     }
 
     func testIncompleteWorkoutRestoresItsNextStepAndFinishesOnce() throws {

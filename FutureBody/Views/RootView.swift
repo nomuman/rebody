@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     private enum Destination { case today, log, team }
+    @EnvironmentObject private var store: WorkoutStore
     @State private var selection = Destination.today
 
     var body: some View {
@@ -18,11 +19,13 @@ struct RootView: View {
             .tabItem { Label("記録", systemImage: "calendar") }
             .tag(Destination.log)
 
-            NavigationStack {
-                TeamView()
+            if store.hasCloudConfiguration {
+                NavigationStack {
+                    TeamView()
+                }
+                .tabItem { Label("仲間", systemImage: "person.2") }
+                .tag(Destination.team)
             }
-            .tabItem { Label("仲間", systemImage: "person.2") }
-            .tag(Destination.team)
         }
     }
 }

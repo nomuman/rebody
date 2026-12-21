@@ -120,6 +120,11 @@ struct IntervalTimer: Equatable {
         return Progress(remaining: held, secondSide: secondSide)
     }
 
+    func hasUnfinishedTime(at now: TimeInterval) -> Bool {
+        if secondSide { return remaining(at: now) > 0 }
+        return startedAt != nil || progress != nil
+    }
+
     mutating func startOtherSide(at now: TimeInterval) {
         guard !secondSide, remaining(at: now) == 0 else { return }
         reset()

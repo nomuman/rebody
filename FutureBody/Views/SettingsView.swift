@@ -11,6 +11,12 @@ struct SettingsView: View {
     @State private var showingDeleteSuccess = false
     @State private var showingDeleteError = false
 
+    private var deletionScope: String {
+        store.hasCloudConfiguration
+            ? "匿名アカウント、同期した記録、このiPhoneの記録と再開位置を削除します。"
+            : "このiPhoneの運動記録、再開位置、リマインダーなどの設定を削除します。"
+    }
+
     var body: some View {
         Form {
             Section {
@@ -49,12 +55,16 @@ struct SettingsView: View {
             }
 
             Section {
-                Label(store.syncStatus.title, systemImage: store.syncStatus == .connected ? "checkmark.icloud" : "icloud")
+                Label(store.syncStatus.title, systemImage: store.hasCloudConfiguration ? "icloud" : "iphone")
                     .foregroundStyle(store.syncStatus == .connected ? AppColor.positive : .secondary)
             } header: {
                 Text("データ")
             } footer: {
-                Text("同期するのは今日の状態と完了した運動の記録です。再開位置はこのiPhoneにだけ保存します。コーチの文章も端末内で作ります。")
+                if store.hasCloudConfiguration {
+                    Text("今日の状態と完了した運動を同期します。再開位置の保存とヒントの作成はこのiPhoneで行います。")
+                } else {
+                    Text("設定と運動記録はこのiPhoneに保存します。ヒントも端末内で作ります。")
+                }
             }
 
             Section {
@@ -66,12 +76,14 @@ struct SettingsView: View {
                 Text("フォント")
             }
 
-            Section {
-                Text("「仲間」で共有をオンにすると、友達に表示名、活動日数、最終運動日が見えます。友達の通知を受け取るときは、通知先を識別するトークンをFirebaseに保存します。")
-                    .font(AppFont.regular(14, relativeTo: .subheadline))
-                    .foregroundStyle(AppColor.caption)
-            } header: {
-                Text("プライバシー")
+            if store.hasCloudConfiguration {
+                Section {
+                    Text("「仲間」で共有をオンにすると、友達に表示名、活動日数、最終運動日が見えます。友達の通知を受け取るときは、通知先を識別するトークンをFirebaseに保存します。")
+                        .font(AppFont.regular(14, relativeTo: .subheadline))
+                        .foregroundStyle(AppColor.caption)
+                } header: {
+                    Text("プライバシー")
+                }
             }
 
             Section {
@@ -82,16 +94,16 @@ struct SettingsView: View {
             }
 
             Section {
-                Button("アカウントとデータを削除", role: .destructive) {
+                Button(store.hasCloudConfiguration ? "アカウントとデータを削除" : "このiPhoneの記録と設定を削除", role: .destructive) {
                     showingDeleteConfirmation = true
                 }
                 .disabled(deletingData)
 
-                Text("匿名アカウント、同期した記録、再開位置を含む端末内の記録を削除します。この操作は元に戻せません。")
+                Text(deletionScope)
                     .font(AppFont.regular(13, relativeTo: .caption))
                     .foregroundStyle(AppColor.caption)
             } header: {
-                Text("アカウントとデータ")
+                Text(store.hasCloudConfiguration ? "アカウントとデータ" : "データの削除")
             }
         }
         .font(AppFont.regular(16, relativeTo: .body))
@@ -107,18 +119,18 @@ struct SettingsView: View {
                 }
             }
         }
-        .confirmationDialog("アカウントとデータを削除しますか？", isPresented: $showingDeleteConfirmation, titleVisibility: .visible) {
+        .alert("削除しますか？ この操作は元に戻せません。", isPresented: $showingDeleteConfirmation) {
             Button("削除する", role: .destructive) {
                 deleteData()
             }
             Button("キャンセル", role: .cancel) {}
         } message: {
-            Text("匿名アカウント、同期データ、端末内の記録をすべて削除します。")
+            Text(deletionScope)
         }
         .alert("削除しました", isPresented: $showingDeleteSuccess) {
             Button("閉じる", role: .cancel) {}
         } message: {
-            Text("アカウントと記録を削除しました。")
+            Text(store.hasCloudConfiguration ? "アカウントと記録を削除しました。" : "このiPhoneの記録と設定を削除しました。")
         }
         .alert("削除できませんでした", isPresented: $showingDeleteError) {
             Button("閉じる", role: .cancel) {}

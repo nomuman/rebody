@@ -35,8 +35,6 @@ final class WorkoutStore: ObservableObject {
     @Published private(set) var reminderEnabled = false
     @Published private(set) var reminderIssue: ReminderIssue?
     @Published private(set) var syncStatus: FirebaseSyncStatus = .localOnly
-    @Published private(set) var coachMessage = "今日は何分くらい動けそうですか？"
-    @Published private(set) var coachSource: CoachMessageSource = .fallback
 
     private enum ReminderRequest {
         case idle, enabling, cancelled
@@ -44,18 +42,17 @@ final class WorkoutStore: ObservableObject {
 
     private var reminderRequest = ReminderRequest.idle
     private var reminderCheck: UUID?
-    private let syncEnabled: Bool
+    let hasCloudConfiguration: Bool
     private let progressKey = "futurebody.session-position"
     private let persistenceKey = "futurebody.local-state"
     private let userDefaults: UserDefaults
     private let reminders: ReminderClient
     private let reminderID = "futurebody-evening-reminder"
     private var firebaseSync: FirebaseWorkoutSync?
-    private var lastCoachRequestKey: String?
     private var stateChangedBeforeSync = false
 
     init(syncEnabled: Bool = true, userDefaults: UserDefaults = .standard, reminders: ReminderClient? = nil) {
-        self.syncEnabled = syncEnabled
+        hasCloudConfiguration = syncEnabled && FirebaseApp.app() != nil
         self.reminders = reminders ?? .live
         self.userDefaults = userDefaults
         load()
@@ -70,18 +67,31 @@ final class WorkoutStore: ObservableObject {
     }
 
     var recommendedPlan: WorkoutPlan {
-        let dayOfYear = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
-        let variation = (records.count + dayOfYear) % WorkoutCatalog.variationCount
+        plan(for: dailyState.focus)
+    }
 
-        if dailyState.availableMinutes <= 2 || dailyState.bodyStatus == .pain || dailyState.energy == .low {
-            return WorkoutCatalog.plan(for: dailyState.focus, type: .rescue, variation: variation)
+    var menuOptions: [WorkoutPlan] {
+        guard inProgress == nil, !shouldRestToday else { return [] }
+        return FocusArea.allCases.map { plan(for: $0) }
+    }
+
+    func selectMenu(_ menu: WorkoutPlan) {
+        guard dailyState.focus != menu.focus, menuOptions.contains(menu) else { return }
+        var next = dailyState
+        next.focus = menu.focus
+        updateDailyState(next)
+    }
+
+    private func plan(for focus: FocusArea) -> WorkoutPlan {
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
+        let variation = (records.count + day) % WorkoutCatalog.variationCount
+        let type: SessionType
+        if dailyState.availableMinutes <= 2 || shouldRestToday || dailyState.energy == .low {
+            type = .rescue
+        } else {
+            type = dailyState.availableMinutes >= 15 ? .extended : .standard
         }
-
-        if dailyState.availableMinutes >= 15 {
-            return WorkoutCatalog.plan(for: dailyState.focus, type: .extended, variation: variation)
-        }
-
-        return WorkoutCatalog.plan(for: dailyState.focus, type: .standard, variation: variation)
+        return WorkoutCatalog.plan(for: focus, type: type, variation: variation)
     }
 
     var completedThisWeek: Int {
@@ -229,7 +239,7 @@ final class WorkoutStore: ObservableObject {
     }
 
     func deleteAllData() async throws {
-        if syncEnabled, FirebaseApp.app() != nil {
+        if hasCloudConfiguration {
             if firebaseSync == nil {
                 await connectToFirebase()
             }
@@ -250,22 +260,6 @@ final class WorkoutStore: ObservableObject {
         firebaseSync = nil
         syncStatus = .localOnly
         stateChangedBeforeSync = false
-        coachMessage = "今日は何分くらい動けそうですか？"
-        coachSource = .fallback
-        lastCoachRequestKey = nil
-    }
-
-    func refreshCoachMessage(force: Bool = false) async {
-        let plan = recommendedPlan
-        let requestKey = coachRequestKey(plan: plan)
-        guard force || lastCoachRequestKey != requestKey else { return }
-        lastCoachRequestKey = requestKey
-        coachMessage = LocalCoachMessage.make(state: dailyState, plan: plan)
-        coachSource = .fallback
-        let result = await LocalCoachService.makeMessage(state: dailyState, plan: plan, records: records)
-        guard lastCoachRequestKey == requestKey else { return }
-        coachMessage = result.message
-        coachSource = result.source
     }
 
     private func scheduleReminder() async throws {
@@ -302,7 +296,7 @@ final class WorkoutStore: ObservableObject {
     }
 
     private func connectToFirebase() async {
-        guard syncEnabled, FirebaseApp.app() != nil else {
+        guard hasCloudConfiguration else {
             syncStatus = .localOnly
             return
         }
@@ -349,19 +343,6 @@ final class WorkoutStore: ObservableObject {
         } catch {
             syncStatus = .localOnly
         }
-    }
-
-    private func coachRequestKey(plan: WorkoutPlan) -> String {
-        let latestRecord = records.sorted { $0.completedAt > $1.completedAt }.first?.id.uuidString ?? "none"
-        return [
-            dailyState.focus.rawValue,
-            dailyState.energy.rawValue,
-            dailyState.bodyStatus.rawValue,
-            String(dailyState.availableMinutes),
-            String(dailyState.interruptionRisk),
-            plan.id,
-            latestRecord
-        ].joined(separator: "|")
     }
 
     private func mergeRecords(_ remoteRecords: [WorkoutRecord]) {
