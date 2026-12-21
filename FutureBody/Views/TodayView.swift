@@ -55,7 +55,6 @@ struct TodayView: View {
         }
         .onAppear { date = .now }
 
-
         .sheet(isPresented: $showingState) { DailyStateSheet() }
         .sheet(isPresented: $showingFuture) { FutureScenarioSheet() }
         .sheet(item: $player) { started in
@@ -97,6 +96,13 @@ struct TodayView: View {
         }
     }
 
+    private func timerStatus(_ progress: IntervalTimer.Progress) -> String {
+        let side = progress.secondSide ? "反対側" : "最初の側"
+        let remaining = Int(progress.remaining.rounded(.up))
+        if remaining > 0 { return "\(side)・残り\(remaining)秒" }
+        return progress.secondSide ? "両側の計測を完了" : "次は反対側から"
+    }
+
     @ViewBuilder
     private var startSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -105,7 +111,12 @@ struct TodayView: View {
         }
         if let session = store.inProgress, let exercise = session.exercise {
             VStack(alignment: .leading, spacing: 11) {
-                SectionHeading("\(session.round)周目の続き", subtitle: "次は \(exercise.name)　\(exercise.target)")
+                SectionHeading("\(session.round)周目の続き", subtitle: "\(exercise.name)　\(exercise.target)")
+                if let progress = session.timerProgress {
+                    Text(timerStatus(progress))
+                        .font(AppFont.bold(16))
+                        .foregroundStyle(AppColor.accent)
+                }
                 ProgressView(value: Double(session.position), total: Double(session.total))
                     .accessibilityLabel("メニューの進み具合")
                 Text("\(session.position) / \(session.total) 種目を完了。再開位置はこの端末に保存しています。")

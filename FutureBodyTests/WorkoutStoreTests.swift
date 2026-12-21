@@ -4,6 +4,46 @@ import UserNotifications
 
 @MainActor
 final class WorkoutStoreTests: XCTestCase {
+    func testSecondSideResumesPausedWithoutRunningDuringRelaunch() throws {
+        let defaults = testDefaults()
+        let plan = WorkoutCatalog.plan(for: .appearance, type: .standard, variation: 1)
+        var session = WorkoutSession(plan: plan)
+        while !session.finished && session.exercise?.secondsPerSide == nil { _ = session.advance() }
+        defaults.set(try XCTUnwrap(session.checkpoint), forKey: "futurebody.session-position")
+        let store = WorkoutStore(syncEnabled: false, userDefaults: defaults)
+        let first = try XCTUnwrap(store.startWorkout())
+        var timer = try XCTUnwrap(first.timer)
+        let duration = TimeInterval(timer.seconds)
+        timer.start(at: 0)
+        timer.startOtherSide(at: duration / 2)
+        XCTAssertFalse(timer.secondSide)
+        timer.startOtherSide(at: duration)
+        XCTAssertTrue(timer.secondSide)
+        timer.pause(at: duration + 5.75)
+        store.rememberTimer(timer, from: first)
+
+        let reopened = WorkoutStore(syncEnabled: false, userDefaults: defaults)
+        let saved = try XCTUnwrap(reopened.startWorkout())
+        XCTAssertEqual(saved.position, first.position)
+        var resumed = try XCTUnwrap(saved.timer)
+        XCTAssertTrue(resumed.secondSide)
+        XCTAssertFalse(resumed.running(at: 900))
+        XCTAssertEqual(resumed.remaining(at: 900), resumed.seconds - 5)
+        resumed.start(at: 900)
+        XCTAssertEqual(resumed.remaining(at: 900.5), resumed.seconds - 6)
+        resumed.reset()
+        reopened.rememberTimer(resumed, from: saved)
+        let reset = try XCTUnwrap(reopened.inProgress)
+        XCTAssertEqual(reset, first)
+        XCTAssertFalse(reopened.advance(from: reset))
+        reopened.rememberTimer(timer, from: saved)
+        reopened.previous(from: try XCTUnwrap(reopened.inProgress))
+        XCTAssertEqual(reopened.inProgress, first)
+        reopened.discardWorkout()
+        reopened.rememberTimer(timer, from: first)
+        XCTAssertNil(WorkoutStore(syncEnabled: false, userDefaults: defaults).inProgress)
+    }
+
     func testLowEnergyRecommendsRescuePlan() {
         let store = WorkoutStore(syncEnabled: false, userDefaults: testDefaults())
         store.dailyState = DailyState(availableMinutes: 10, energy: .low, bodyStatus: .good, interruptionRisk: true)

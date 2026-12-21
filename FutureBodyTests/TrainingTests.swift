@@ -68,6 +68,23 @@ final class TrainingTests: XCTestCase {
         XCTAssertFalse(timer.running(at: 1000))
     }
 
+    func testInvalidTimerProgressDoesNotLoseTheExerciseOrRunTheTimer() throws {
+        var session = WorkoutSession(plan: WorkoutCatalog.plan(for: .appearance, type: .standard, variation: 1))
+        while !session.finished && session.exercise?.secondsPerSide == nil { _ = session.advance() }
+        let data = try XCTUnwrap(session.checkpoint)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        object.removeValue(forKey: "timerProgress")
+        XCTAssertEqual(WorkoutSession.restore(try JSONSerialization.data(withJSONObject: object)), session)
+        for remaining in [-1, 99] {
+            object["timerProgress"] = ["remaining": remaining, "secondSide": true]
+            let restored = try XCTUnwrap(WorkoutSession.restore(try JSONSerialization.data(withJSONObject: object)))
+            XCTAssertEqual(restored, session)
+            let timer = try XCTUnwrap(restored.timer)
+            XCTAssertEqual(timer.remaining(at: 900), timer.seconds)
+            XCTAssertFalse(timer.secondSide)
+        }
+    }
+
     func testOnlyTimedExercisesHaveACountdownForEachSide() {
         let exercises = WorkoutCatalog.all.flatMap(\.exercises)
         let timed = exercises.filter { $0.target.hasSuffix("秒") }

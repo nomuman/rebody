@@ -42,7 +42,7 @@ struct WorkoutPlayerView: View {
                 }
                 Button("運動に戻る", role: .cancel) {}
             } message: {
-                Text("途中の運動は完了回数に含みません。タイマーは開き直すと最初に戻ります。")
+                Text("再開位置とタイマーの残り時間はこの端末に保存します。途中の運動は完了回数に含みません。")
             }
         }
     }
@@ -78,8 +78,10 @@ struct WorkoutPlayerView: View {
                         .foregroundStyle(AppColor.caption)
                 }
 
-                if let seconds = exercise.secondsPerSide {
-                    SideTimer(seconds: seconds, paused: showingExit)
+                if let timer = session.timer {
+                    SideTimer(timer: timer, paused: showingExit) { current in
+                        store.rememberTimer(current, from: session)
+                    }
                 } else {
                     HStack {
                         Text("目標")
@@ -207,16 +209,20 @@ struct WorkoutPlayerView: View {
 }
 
 private struct SideTimer: View {
-    let seconds: Int
     let paused: Bool
+    let save: (IntervalTimer) -> Void
     @Environment(\.scenePhase) private var phase
     @State private var timer: IntervalTimer
-    @State private var secondSide = false
 
-    init(seconds: Int, paused: Bool) {
-        self.seconds = seconds
+    init(timer: IntervalTimer, paused: Bool, save: @escaping (IntervalTimer) -> Void) {
         self.paused = paused
-        _timer = State(initialValue: IntervalTimer(seconds: seconds))
+        self.save = save
+        _timer = State(initialValue: timer)
+    }
+
+    private func pause() {
+        timer.pause(at: now)
+        save(timer)
     }
 
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
@@ -226,6 +232,9 @@ private struct SideTimer: View {
             let time = now
             let remaining = timer.remaining(at: time)
             let running = timer.running(at: time)
+            let resume = timer.progress != nil
+            let seconds = timer.seconds
+            let secondSide = timer.secondSide
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(secondSide ? "反対側" : "片側ずつ \(seconds)秒")
@@ -245,22 +254,21 @@ private struct SideTimer: View {
                 HStack {
                     if remaining > 0 {
                         Button {
-                            if running { timer.pause(at: now) } else { timer.start(at: now) }
+                            if running { pause() } else { timer.start(at: now) }
                         } label: {
-                            Label(running ? "一時停止" : (remaining < seconds ? "再開" : "計測開始"),
+                            Label(running ? "一時停止" : (resume ? "再開" : "計測開始"),
                                   systemImage: running ? "pause.fill" : "play.fill")
                         }
                     } else if !secondSide {
                         Button("反対側を始める") {
-                            secondSide = true
-                            timer.reset()
-                            timer.start(at: now)
+                            timer.startOtherSide(at: now)
+                            save(timer)
                         }
                     }
                     Spacer()
                     Button("リセット") {
-                        secondSide = false
                         timer.reset()
+                        save(timer)
                     }
                 }
                 .font(AppFont.bold(16))
@@ -271,14 +279,14 @@ private struct SideTimer: View {
             .padding(16)
             .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 16))
             .onChange(of: remaining) { _, value in
-                if value == 0 { timer.pause(at: now) }
+                if value == 0 { pause() }
             }
         }
         .onChange(of: paused) { _, value in
-            if value { timer.pause(at: now) }
+            if value { pause() }
         }
         .onChange(of: phase) { _, state in
-            if state != .active { timer.pause(at: now) }
+            if state != .active { pause() }
         }
     }
 }
