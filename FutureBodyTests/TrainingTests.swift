@@ -75,8 +75,17 @@ final class TrainingTests: XCTestCase {
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         object.removeValue(forKey: "timerProgress")
         XCTAssertEqual(WorkoutSession.restore(try JSONSerialization.data(withJSONObject: object)), session)
-        for remaining in [-1, 99] {
-            object["timerProgress"] = ["remaining": remaining, "secondSide": true]
+        let invalid: [Any] = [
+            ["remaining": -1, "secondSide": true],
+            ["remaining": 99, "secondSide": true],
+            ["remaining": 7.5],
+            ["secondSide": true],
+            ["remaining": "7", "secondSide": false],
+            ["remaining": 6, "secondSide": "false"],
+            "incomplete"
+        ]
+        for progress in invalid {
+            object["timerProgress"] = progress
             let restored = try XCTUnwrap(WorkoutSession.restore(try JSONSerialization.data(withJSONObject: object)))
             XCTAssertEqual(restored, session)
             let timer = try XCTUnwrap(restored.timer)

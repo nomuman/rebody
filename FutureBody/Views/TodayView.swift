@@ -98,7 +98,7 @@ struct TodayView: View {
 
     private func timerStatus(_ progress: IntervalTimer.Progress) -> String {
         let side = progress.secondSide ? "反対側" : "最初の側"
-        let remaining = Int(progress.remaining.rounded(.up))
+        let remaining = IntervalTimer.displaySeconds(progress.remaining)
         if remaining > 0 { return "\(side)・残り\(remaining)秒" }
         return progress.secondSide ? "両側の計測を完了" : "次は反対側から"
     }

@@ -56,13 +56,28 @@ extension WorkoutSession {
         let exerciseIDs: [String]
         let position: Int
         let timerProgress: IntervalTimer.Progress?
+
+        init(_ session: WorkoutSession) {
+            id = session.id
+            planID = session.plan.id
+            exerciseIDs = session.plan.exercises.map(\.id)
+            position = session.position
+            timerProgress = session.timerProgress
+        }
+
+        init(from decoder: Decoder) throws {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            id = try fields.decode(UUID.self, forKey: .id)
+            planID = try fields.decode(String.self, forKey: .planID)
+            exerciseIDs = try fields.decode([String].self, forKey: .exerciseIDs)
+            position = try fields.decode(Int.self, forKey: .position)
+            timerProgress = try? fields.decode(IntervalTimer.Progress.self, forKey: .timerProgress)
+        }
     }
 
     var checkpoint: Data? {
         guard !finished else { return nil }
-        let point = Checkpoint(id: id, planID: plan.id, exerciseIDs: plan.exercises.map(\.id), position: position,
-                               timerProgress: timerProgress)
-        return try? JSONEncoder().encode(point)
+        return try? JSONEncoder().encode(Checkpoint(self))
     }
 
     static func restore(_ data: Data) -> WorkoutSession? {
@@ -112,8 +127,12 @@ struct IntervalTimer: Equatable {
         start(at: now)
     }
 
+    static func displaySeconds(_ duration: TimeInterval) -> Int {
+        Int(duration.rounded(.up))
+    }
+
     func remaining(at now: TimeInterval) -> Int {
-        Int(remainingTime(at: now).rounded(.up))
+        Self.displaySeconds(remainingTime(at: now))
     }
 
     func running(at now: TimeInterval) -> Bool {
