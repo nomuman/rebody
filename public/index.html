@@ -17,10 +17,10 @@
   <main class="home">
     <section aria-labelledby="title" class="intro">
       <h1 id="title">自宅での筋トレを<br>iPhoneに記録</h1>
-      <p>種目ごとに回数と手順を表示します。終えたメニューは週ごとに見返せます。</p>
+      <p>時間と目的を選ぶと、今日の種目と回数が決まります。運動した日は週ごとに見返せます。</p>
       <div class="cover">
         <img src="training-day.jpg" width="1480" height="592" alt="">
-        <div>
+        <div role="status" aria-atomic="true">
           <span id="choice">お腹まわり</span>
           <strong id="duration">2分</strong>
           <span id="route">2種目を1周</span>
@@ -47,13 +47,20 @@
           </select>
         </label>
       </div>
-      <div aria-live="polite" aria-atomic="true">
-        <h3 id="summary">お腹まわりの2分コース</h3>
-        <ol id="exercises">
-          <li><span>ひざつきプッシュアップ</span><strong>5〜8回</strong></li>
-          <li><span>デッドバグ</span><strong>左右6回</strong></li>
-        </ol>
-      </div>
+      <p id="guide" hidden>種目名を押すと手順が開きます。</p>
+      <ol id="exercises" aria-label="種目と回数">
+        <li class="move"><span>ひざつきプッシュアップ</span><strong>5〜8回</strong></li>
+        <li class="move"><span>デッドバグ</span><strong>左右6回</strong></li>
+      </ol>
+      <template id="move">
+        <li>
+          <details>
+            <summary class="move"><span></span><strong></strong></summary>
+            <ol></ol>
+            <p></p>
+          </details>
+        </li>
+      </template>
       <p class="note">時間は目安です。アプリでは同じ目的でも日によって種目が変わります。</p>
     </section>
     <section class="resume">

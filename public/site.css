@@ -1,12 +1,13 @@
 * { box-sizing: border-box; }
 body {
   margin: auto;
-  width: min(100% - 2.25rem, 66rem);
+  container-type: inline-size;
+  width: min(100% - min(2.25rem, 10vw), 66rem);
   color: #112f2c;
   font: 100%/1.8 system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
-header, footer, .focus, #exercises li {
+header, footer, .focus, .move {
   display: flex;
   align-items: center;
   gap: clamp(.75rem, 2.5vw, 2rem);
@@ -17,8 +18,10 @@ header, footer {
 }
 header { min-height: 76px; border-bottom: 1px solid #c0d5d0; }
 footer { padding-block: 1rem 2rem; border-top: 1px solid #c0d5d0; }
-a { color: #0a6256; text-underline-offset: .23em; font-weight: 600; }
-header a, footer a, .resume a {
+a {
+  color: #0a6256;
+  text-underline-offset: .23em;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -37,7 +40,7 @@ p { margin-block: .75rem 0; }
   gap: 2.5rem clamp(3rem, 7vw, 6rem);
   padding-block: clamp(2.5rem, 6vw, 4.5rem);
 }
-.preview { grid-column: 2; grid-row: 1 / 3; }
+.preview { grid-column: 2; grid-row: 1 / 3; container-type: inline-size; }
 .intro > p { max-width: 29em; }
 .cover {
   margin-top: 1.5rem;
@@ -113,23 +116,61 @@ select {
   background-color: white;
   padding-right: 2rem;
 }
-h3 { font-size: 1.1rem; }
-#exercises { counter-reset: move; padding: 0; margin: .95rem 0; border-top: 2px solid #155b50; }
-#exercises li { gap: .8rem; padding-block: .9rem; border-bottom: 1px solid #c0d5d0; }
-#exercises li::before {
+#guide, .note { color: #415e59; font-size: .9rem; }
+#exercises {
+  counter-reset: move;
+  padding: 0;
+  list-style: none;
+  margin: .75rem 0;
+  border-top: 2px solid #155b50;
+}
+#exercises > li { border-bottom: 1px solid #c0d5d0; }
+.move { gap: .75rem; padding-block: .9rem; }
+#exercises summary {
+  cursor: pointer;
+  list-style: none;
+  font-weight: 640;
+  line-height: 1.55;
+  min-height: 52px;
+}
+#exercises summary::-webkit-details-marker { display: none; }
+#exercises summary::before {
   counter-increment: move;
   content: counter(move, decimal-leading-zero);
+  flex-shrink: 0;
   color: #715a39;
   font: 650 .85rem/1.5 ui-monospace, monospace;
 }
+#exercises summary::after {
+  content: "";
+  width: .5rem;
+  height: .5rem;
+  flex: none;
+  border: solid #155b50;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 .3rem .25rem 0;
+}
+#exercises details[open] summary::after { transform: rotate(225deg); margin-top: .45rem; }
+#exercises summary:hover span { text-decoration: underline; text-underline-offset: .22em; }
 #exercises strong { margin-left: auto; flex-shrink: 0; color: #13594f; }
-.note { color: #415e59; font-size: .9rem; }
+#exercises ol { padding-inline-start: 2rem; }
+#exercises ol li + li { margin-top: .45rem; }
+#exercises details p {
+  margin: .9rem 0 1.2rem .5rem;
+  border-left: 3px solid #a63b04;
+  padding-left: .75rem;
+  color: #693211;
+}
+
 .article { max-width: 42rem; margin: 3rem auto 4rem; }
 .article h2 { margin-top: 2.4rem; }
 .article ul { padding-left: 1.45em; }
 .article li + li { margin-top: .5rem; }
 @media (max-width: 50rem) {
   body { max-width: 35rem; }
+}
+@container (max-width: 48rem) {
   header { min-height: 64px; }
   .brand { font-size: 1.35rem; }
   .home { display: block; padding-block: 1.5rem 2.5rem; }
@@ -139,11 +180,35 @@ h3 { font-size: 1.1rem; }
   .focus { margin-block: .9rem 1.5rem; }
   fieldset { margin-top: .55rem; }
 }
-@media (max-width: 23rem) {
+@container (max-width: 21rem) {
   header, footer { font-size: .805rem; gap: .7rem; }
   .brand { font-size: 1.15rem; }
   .times { font-size: .94rem; }
-  #exercises li { gap: .45rem; }
+  .move { gap: .45rem; }
+  #exercises summary::before { display: none; }
+}
+@container (max-width: 17.5rem) {
+  header, footer { gap: .45rem; }
+  header .brand { flex-basis: 100%; }
+  .cover img { display: none; }
+  .cover div { padding: .72rem; font-size: .9rem; }
+  .cover strong { font-size: 1.4em; }
+  .times { grid-template-columns: 1fr; }
+  .focus { display: block; }
+  select {
+    display: block;
+    width: 100%;
+    padding-inline: .35rem 1.55rem;
+    background-position: right .86rem center, right .5rem center;
+  }
+  #exercises summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .2rem;
+  }
+  #exercises strong { grid-column: 1; margin: 0; }
+  #exercises summary::after { grid-row: 1 / 3; grid-column: 2; }
+  #exercises ol { padding-inline-start: 1.25rem; }
 }
 @media (forced-colors: active) {
   select { appearance: auto; }
