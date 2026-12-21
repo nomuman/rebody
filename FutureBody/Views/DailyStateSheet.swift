@@ -22,14 +22,14 @@ struct DailyStateSheet: View {
                 }
 
                 Section {
-                    Picker("使えそうな時間", selection: $draft.availableMinutes) {
-                        Text("まずは2分").tag(2)
-                        Text("10分くらい").tag(10)
-                        Text("15分以上").tag(15)
+                    Picker("使える時間", selection: $draft.availableMinutes) {
+                        ForEach(SessionType.allCases) { type in
+                            Text(type.durationLabel).tag(type.minutes)
+                        }
                     }
                     .pickerStyle(.segmented)
                 } header: {
-                    Text("いま使えそうな時間")
+                    Text("使える時間")
                 } footer: {
                     if store.inProgress == nil {
                         Text("疲れている日は2分のメニューを表示します。")
@@ -39,29 +39,29 @@ struct DailyStateSheet: View {
                 }
 
                 Section {
-                    Picker("いまの体力", selection: $draft.energy) {
+                    Picker("体力", selection: $draft.energy) {
                         ForEach(EnergyLevel.allCases) { level in
                             Text(level.title).tag(level)
                         }
                     }
 
-                    Picker("身体の状態", selection: $draft.bodyStatus) {
+                    Picker("痛み・違和感", selection: $draft.bodyStatus) {
                         ForEach(BodyStatus.allCases) { status in
                             Text(status.title).tag(status)
                         }
                     }
                 } header: {
-                    Text("いまのコンディション")
+                    Text("今日の体調")
                 } footer: {
                     Text("痛みがある日は休みます。違和感が出たら途中でやめ、無理のない種目へ替えてください。")
                 }
 
                 Section {
-                    Toggle("途中で中断する可能性がある", isOn: $draft.interruptionRisk)
+                    Toggle("途中で中断しそう", isOn: $draft.interruptionRisk)
                 } header: {
                     Text("中断するとき")
                 } footer: {
-                    Text("コーチのひとことに反映します。設定にかかわらず、再開位置はこの端末に残ります。")
+                    Text("ヒントの内容が変わります。オフでも中断した種目から再開できます。")
                 }
             }
             .font(AppFont.regular(16, relativeTo: .body))
@@ -69,7 +69,7 @@ struct DailyStateSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("戻る") { dismiss() }
+                    Button("キャンセル") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {

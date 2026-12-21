@@ -7,6 +7,16 @@ struct WorkoutPlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var completed = false
     @State private var showingExit = false
+    @State private var timer: IntervalTimer?
+    @State private var pending: Move?
+
+    private enum Move { case previous, next, reset }
+
+    init(session: WorkoutSession, openLog: @escaping () -> Void) {
+        plan = session.plan
+        self.openLog = openLog
+        _timer = State(initialValue: session.timer)
+    }
 
     var body: some View {
         NavigationStack {
@@ -34,7 +44,7 @@ struct WorkoutPlayerView: View {
                     }
                 }
             }
-            .confirmationDialog("今の種目から再開できます", isPresented: $showingExit, titleVisibility: .visible) {
+            .alert("運動を中断しますか？", isPresented: $showingExit) {
                 Button("後で続ける") { dismiss() }
                 Button("破棄して終了", role: .destructive) {
                     store.discardWorkout()
@@ -42,7 +52,7 @@ struct WorkoutPlayerView: View {
                 }
                 Button("運動に戻る", role: .cancel) {}
             } message: {
-                Text("再開位置とタイマーの残り時間はこの端末に保存します。途中の運動は完了回数に含みません。")
+                Text("「後で続ける」を選ぶと、今の種目と残り時間をこのiPhoneに保存します。")
             }
         }
     }
@@ -52,8 +62,10 @@ struct WorkoutPlayerView: View {
             VStack(alignment: .leading, spacing: 19) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text(plan.rounds == 1 ? "今日のメニュー" : "\(session.round)周目（全\(plan.rounds)周）")
-                        Spacer()
+                        if plan.rounds > 1 {
+                            Text("\(session.round)周目（全\(plan.rounds)周）")
+                            Spacer()
+                        }
                         Text("種目 \(session.position + 1) / \(session.total)")
                     }
                     .font(AppFont.bold(14, relativeTo: .subheadline))
@@ -78,10 +90,13 @@ struct WorkoutPlayerView: View {
                         .foregroundStyle(AppColor.caption)
                 }
 
-                if let timer = session.timer {
-                    SideTimer(timer: timer, paused: showingExit) { current in
-                        store.rememberTimer(current, from: session)
-                    }
+                if let clock = Binding($timer) {
+                    SideTimer(
+                        timer: clock,
+                        paused: showingExit,
+                        reset: { request(.reset, from: session) },
+                        save: { store.rememberTimer($0, from: session) }
+                    )
                 } else {
                     HStack {
                         Text("目標")
@@ -148,7 +163,7 @@ struct WorkoutPlayerView: View {
     private func controls(_ session: WorkoutSession) -> some View {
         HStack(spacing: 12) {
             if session.position > 0 {
-                Button { store.previous(from: session) } label: {
+                Button { request(.previous, from: session) } label: {
                     Image(systemName: "chevron.left")
                         .frame(width: 48, height: 48)
                         .background(AppColor.accentSoft, in: Circle())
@@ -156,7 +171,7 @@ struct WorkoutPlayerView: View {
                 .accessibilityLabel("前の種目に戻る")
             }
             Button {
-                if store.advance(from: session) { completed = true }
+                request(.next, from: session)
             } label: {
                 Label(nextAction(session), systemImage: session.nextExercise == nil ? "checkmark" : "arrow.right")
             }
@@ -167,6 +182,51 @@ struct WorkoutPlayerView: View {
         .frame(maxWidth: 620)
         .frame(maxWidth: .infinity)
         .background(.bar)
+        .alert("途中の計測を取り消しますか？", isPresented: Binding(
+            get: { pending != nil },
+            set: { if !$0 { pending = nil } }
+        ), presenting: pending) { move in
+            Button(actionName(move, session), role: .destructive) {
+                perform(move, from: session)
+            }
+            Button("計測に戻る", role: .cancel) {}
+        } message: { _ in
+            Text("計測を一時停止しました。取り消すと最初の側から計り直しになります。")
+        }
+    }
+
+    private func actionName(_ move: Move, _ session: WorkoutSession) -> String {
+        switch move {
+        case .previous: return "前の種目に戻る"
+        case .next: return nextAction(session)
+        case .reset: return "最初から計り直す"
+        }
+    }
+
+    private func request(_ move: Move, from session: WorkoutSession) {
+        let now = ProcessInfo.processInfo.systemUptime
+        if var clock = timer, clock.hasUnfinishedTime(at: now) {
+            clock.pause(at: now)
+            timer = clock
+            store.rememberTimer(clock, from: session)
+            pending = move
+        } else {
+            perform(move, from: session)
+        }
+    }
+
+    private func perform(_ move: Move, from step: WorkoutSession) {
+        guard let session = store.inProgress, session.id == step.id, session.position == step.position else { return }
+        switch move {
+        case .previous:
+            store.previous(from: session)
+        case .next:
+            if store.advance(from: session) { completed = true }
+        case .reset:
+            timer?.reset()
+            if let timer { store.rememberTimer(timer, from: session) }
+        }
+        timer = store.inProgress?.timer
     }
 
     private func nextAction(_ session: WorkoutSession) -> String {
@@ -209,16 +269,12 @@ struct WorkoutPlayerView: View {
 }
 
 private struct SideTimer: View {
+    @Binding var timer: IntervalTimer
     let paused: Bool
+    let reset: () -> Void
     let save: (IntervalTimer) -> Void
     @Environment(\.scenePhase) private var phase
-    @State private var timer: IntervalTimer
-
-    init(timer: IntervalTimer, paused: Bool, save: @escaping (IntervalTimer) -> Void) {
-        self.paused = paused
-        self.save = save
-        _timer = State(initialValue: timer)
-    }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private func pause() {
         timer.pause(at: now)
@@ -251,7 +307,10 @@ private struct SideTimer: View {
                     Text(secondSide ? "両側の計測が終わりました。" : "反対側の姿勢をとってから始めてください。")
                         .font(AppFont.regular(15))
                 }
-                HStack {
+                let actions = typeSize >= .xxLarge
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                actions {
                     if remaining > 0 {
                         Button {
                             if running { pause() } else { timer.start(at: now) }
@@ -265,10 +324,9 @@ private struct SideTimer: View {
                             save(timer)
                         }
                     }
-                    Spacer()
-                    Button("リセット") {
-                        timer.reset()
-                        save(timer)
+                    if !running && resume {
+                        if typeSize < .xxLarge && (!secondSide || remaining > 0) { Spacer(minLength: 0) }
+                        Button("リセット", action: reset)
                     }
                 }
                 .font(AppFont.bold(16))

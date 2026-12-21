@@ -310,13 +310,26 @@ final class FriendsStore: ObservableObject {
         }
     }
 
-    func acceptInviteCode(_ code: String) async {
+    static func invite(_ input: String) -> String? {
+        let code = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard code.count == 8, code.allSatisfy({ "ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789".contains($0) }) else {
+            return nil
+        }
+        return code
+    }
+
+    func acceptInviteCode(_ input: String) async -> Bool {
+        guard let code = Self.invite(input) else {
+            errorMessage = "招待コードは英字と2〜9の数字で8文字です。"
+            return false
+        }
         do {
             try await service.acceptInviteCode(code)
             await reload()
-            errorMessage = nil
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
     }
 

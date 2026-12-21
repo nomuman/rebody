@@ -5,7 +5,7 @@ struct TodayView: View {
     @EnvironmentObject private var store: WorkoutStore
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showingState = false
-    @State private var showingFuture = false
+    @State private var choosingMenu = false
     @State private var showingSettings = false
     @State private var player: WorkoutSession?
     @State private var confirmingDiscard = false
@@ -23,22 +23,12 @@ struct TodayView: View {
                 } else {
                     startSection
                 }
-                activity
                 if !resting, store.inProgress == nil {
-                    coach
+                    let hints = LocalCoachMessage.options(state: store.dailyState, plan: plan)
+                    TrainingHint(hints: hints, hasRecord: !store.records.isEmpty)
+                        .id(hints)
                 }
-                Button {
-                    showingFuture = true
-                } label: {
-                    HStack {
-                        Label("目的別のメニューを見る", systemImage: "list.bullet.rectangle")
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .imageScale(.small)
-                    }
-                    .font(AppFont.bold(16))
-                    .frame(minHeight: 44)
-                }
+                activity
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
@@ -47,18 +37,15 @@ struct TodayView: View {
             .frame(maxWidth: .infinity)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: CoachingInput(plan: plan.id, state: store.dailyState, paused: store.inProgress != nil)) {
-            if !resting && store.inProgress == nil { await store.refreshCoachMessage() }
-        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             date = .now
         }
         .onAppear { date = .now }
 
         .sheet(isPresented: $showingState) { DailyStateSheet() }
-        .sheet(isPresented: $showingFuture) { FutureScenarioSheet() }
+        .sheet(isPresented: $choosingMenu) { MenuPicker() }
         .sheet(item: $player) { started in
-            WorkoutPlayerView(plan: started.plan, openLog: openLog)
+            WorkoutPlayerView(session: started, openLog: openLog)
         }
         .sheet(isPresented: $showingSettings) {
             NavigationStack { SettingsView() }
@@ -127,19 +114,39 @@ struct TodayView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 14) {
-                if store.dailyState.energy == .low {
-                    Text("今日は2分のメニューです。")
-                        .font(AppFont.regular(15))
-                } else {
-                    durations
-                }
+                if store.dailyState.energy != .low { durations }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(store.completedToday ? "もう一度動くなら" : "今日のメニュー")
-                        .font(AppFont.extraBold(21, relativeTo: .title2))
-                    Text(plan.exercises.map(\.name).joined(separator: "、"))
-                        .font(AppFont.regular(15))
-                        .foregroundStyle(Color.primary.opacity(0.78))
-                        .fixedSize(horizontal: false, vertical: true)
+                    let layout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                        : AnyLayout(HStackLayout(spacing: 6))
+                    layout {
+                        Text("最初の種目")
+                            .font(AppFont.extraBold(21, relativeTo: .title2))
+                            .accessibilityAddTraits(.isHeader)
+                        if !typeSize.isAccessibilitySize { Spacer() }
+                        Button { choosingMenu = true } label: {
+                            Label("見比べる", systemImage: "list.bullet")
+                                .font(AppFont.bold(15, relativeTo: .subheadline))
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityHint("目的ごとの全種目を見比べて選びます")
+                    }
+                    if let first = plan.exercises.first {
+                        let row = typeSize >= .xxLarge
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+                        row {
+                            Text(first.name)
+                                .font(AppFont.regular(16))
+                                .fixedSize(horizontal: false, vertical: true)
+                            if typeSize < .xxLarge { Spacer(minLength: 0) }
+                            Text(first.target)
+                                .font(AppFont.bold(16))
+                                .foregroundStyle(AppColor.accent)
+                                .layoutPriority(1)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
                 startButton("\(plan.type.durationLabel)を始める")
             }
@@ -165,8 +172,17 @@ struct TodayView: View {
         Button { showingState = true } label: {
             HStack(spacing: 10) {
                 Image(systemName: "slider.horizontal.3")
-                Text("\(store.dailyState.focus.title)・\(store.dailyState.energy.title)・\(store.dailyState.bodyStatus.title)")
-                    .multilineTextAlignment(.leading)
+                let state = store.dailyState
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(state.focus.title)
+                        Text(state.energy.title)
+                        Text(state.bodyStatus.title)
+                    }
+                } else {
+                    Text("\(state.focus.title)・\(state.energy.title)・\(state.bodyStatus.title)")
+                        .multilineTextAlignment(.leading)
+                }
                 Spacer()
                 Text("変更")
                     .fixedSize()
@@ -186,6 +202,7 @@ struct TodayView: View {
             ForEach(SessionType.allCases) { kind in
                 let selected = plan.type == kind
                 Button {
+                    guard !selected else { return }
                     var state = store.dailyState
                     state.availableMinutes = kind.minutes
                     store.updateDailyState(state)
@@ -248,40 +265,52 @@ struct TodayView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("記録の画面に移動します")
-            WeekStrip(week: WorkoutWeek(containing: date, records: store.records))
-        }
-    }
-
-    private var coach: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Label(store.coachSource == .onDevice ? "iPhoneで作ったヒント" : "今日のヒント",
-                      systemImage: "lightbulb")
-                    .font(AppFont.bold(16))
-                Spacer()
-                Button {
-                    Task { await store.refreshCoachMessage(force: true) }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("ヒントを更新")
+            if store.completedThisWeek > 0 {
+                WeekStrip(week: WorkoutWeek(containing: date, records: store.records))
             }
-            Text(store.coachMessage)
-                .font(AppFont.regular(15))
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
-        .padding(.bottom, 16)
-        .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
-private struct CoachingInput: Equatable {
-    let plan: String
-    let state: DailyState
-    let paused: Bool
+private struct TrainingHint: View {
+    let hints: [String]
+    let hasRecord: Bool
+    @State private var seen: [String] = []
+    @State private var loading = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: "lightbulb")
+                .foregroundStyle(AppColor.accent)
+                .accessibilityHidden(true)
+            Text(seen.last ?? hints.first ?? "")
+                .font(AppFont.regular(15))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if hints.count > 1 {
+                Button { loading = true } label: {
+                    if loading {
+                        ProgressView().frame(width: 44, height: 44)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .frame(width: 44, height: 44)
+                    }
+                }
+                .accessibilityLabel("別のヒント")
+                .disabled(loading)
+            }
+        }
+        .task(id: loading) {
+            guard loading else { return }
+            let remaining = hints.dropFirst().filter { !seen.contains($0) }
+            if let next = await LocalCoachService.next(from: remaining, hasRecord: hasRecord) {
+                seen.append(next)
+            } else {
+                seen.removeAll()
+            }
+            loading = false
+        }
+    }
 }
 
 private struct TrainingCover: View {

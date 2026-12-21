@@ -6,32 +6,28 @@ struct TeamView: View {
     @State private var inviteCode = ""
     @State private var codeToAccept = ""
     @State private var showingInviteCode = false
+    @State private var processingInvite = false
     @State private var showingError = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                header
                 identityCard
                 inviteCard
                 notificationCard
-                friendsList
+                if friends.isLoading || !friends.friends.isEmpty {
+                    friendsList
+                }
             }
             .padding(20)
         }
         .navigationTitle("仲間")
-        .refreshable {
-            await friends.reload()
-            displayNameDraft = friends.displayName
-        }
-        .task {
-            await friends.reload()
-            displayNameDraft = friends.displayName
-        }
+        .refreshable { await refreshFriends() }
+        .task { await refreshFriends() }
         .onChange(of: friends.errorMessage) { _, value in
             showingError = value != nil
         }
-        .alert("確認してください", isPresented: $showingError) {
+        .alert("仲間の操作を完了できませんでした", isPresented: $showingError) {
             Button("閉じる") {
                 friends.errorMessage = nil
             }
@@ -44,22 +40,17 @@ struct TeamView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("招待コードでつながった友達だけが対象です")
-                .font(AppFont.regular(15, relativeTo: .subheadline))
-                .foregroundStyle(.secondary)
-            Text("友達と運動を記録")
-                .font(AppFont.extraBold(28, relativeTo: .title))
-            Text("友達を追加したあとも、活動の共有は自分で選べます。")
-                .font(AppFont.regular(14, relativeTo: .body))
-                .foregroundStyle(.secondary)
+    private func refreshFriends() async {
+        let previous = friends.displayName
+        await friends.reload()
+        if displayNameDraft.isEmpty || displayNameDraft == previous {
+            displayNameDraft = friends.displayName
         }
     }
 
     private var identityCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeading("あなたの表示名", subtitle: "友達に見せるニックネームを入力してください")
+            SectionHeading("表示名", subtitle: "活動の共有をオンにすると、友達にこの名前が見えます。")
             HStack(spacing: 10) {
                 TextField("表示名", text: $displayNameDraft)
                     .textFieldStyle(.roundedBorder)
@@ -76,10 +67,12 @@ struct TeamView: View {
 
     private var inviteCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeading("友達をつなぐ", subtitle: "コードは24時間有効で、1人が1回だけ使えます")
+            SectionHeading("友達を招待", subtitle: "コードは24時間以内に1人だけ使えます。")
 
             Button {
+                processingInvite = true
                 Task {
+                    defer { processingInvite = false }
                     if let code = await friends.createInviteCode() {
                         inviteCode = code
                         showingInviteCode = true
@@ -92,21 +85,30 @@ struct TeamView: View {
 
             Divider()
 
-            TextField("相手から届いた8文字のコード", text: $codeToAccept)
+            Text("招待を受けたら")
+                .font(AppFont.bold(16))
+            TextField("届いた8文字のコード", text: $codeToAccept)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
                 .textFieldStyle(.roundedBorder)
                 .font(AppFont.regular(16, relativeTo: .body))
 
+            let valid = FriendsStore.invite(codeToAccept) != nil
+            if !codeToAccept.isEmpty && !valid {
+                Text("英字と2〜9の数字で8文字です。")
+                    .font(AppFont.regular(14, relativeTo: .subheadline))
+            }
             Button("友達を追加") {
+                processingInvite = true
                 Task {
-                    await friends.acceptInviteCode(codeToAccept)
-                    codeToAccept = ""
+                    if await friends.acceptInviteCode(codeToAccept) { codeToAccept = "" }
+                    processingInvite = false
                 }
             }
             .buttonStyle(SecondaryButtonStyle())
-            .disabled(codeToAccept.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(!valid)
         }
+        .disabled(processingInvite)
         .cardSurface()
     }
 
@@ -143,25 +145,12 @@ struct TeamView: View {
 
     private var friendsList: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeading("友達の活動", subtitle: friends.friends.isEmpty ? "まずは一人招待してみましょう" : "日数は友達が最後に記録を更新した時点の集計です")
+            SectionHeading("友達の活動", subtitle: "運動日数は友達が最後に記録した時点の集計です。")
 
             if friends.isLoading && friends.friends.isEmpty {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 24)
-            } else if friends.friends.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "person.2.wave.2")
-                        .font(.system(size: 32))
-                        .foregroundStyle(AppColor.accent)
-                    Text("まだ友達はいません")
-                        .font(AppFont.bold(17, relativeTo: .headline))
-                    Text("招待コードを作るか、友達から届いたコードを入力してください。")
-                        .font(AppFont.regular(14, relativeTo: .body))
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 22)
             } else {
                 ForEach(friends.friends) { friend in
                     FriendActivityCard(friend: friend) {

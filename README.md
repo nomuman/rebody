@@ -1,12 +1,12 @@
 # Re:Body
 
-今日の筋トレに使える時間を、2分・10分・15分以上から選ぶiPhoneアプリです。疲れている日は2分のメニューを提案します。痛みがある日は休むよう案内します。
+Re:Bodyは自宅での筋トレを記録するiPhoneアプリです。2分あれば2種目を1周。途中で呼ばれたら、今の種目を残してあとで再開できます。
 
 | 今日のメニュー | サイドプランク | 1週間の記録 |
 | --- | --- | --- |
-| ![10分で4種目を2周するメニュー](docs/screens/today.png) | ![左右それぞれ20秒の計測画面](docs/screens/timer.png) | ![運動した日と完了した回数を分けて表示](docs/screens/log.png) |
+| ![最初の種目と回数、目的別に見比べるボタン](docs/screens/today.png) | ![左右それぞれ20秒の計測画面](docs/screens/timer.png) | ![運動した日と完了した回数を分けて表示](docs/screens/log.png) |
 
-iPhoneシミュレーターで撮影。過去の週にはサンプルの運動記録を使用しています。
+iPhoneシミュレーターで撮影。記録の例は「胸と腕」の2分メニューを1回終えたときのものです。
 
 | 選んだ時間 | メニュー | 進め方 |
 | --- | --- | --- |
@@ -14,9 +14,10 @@ iPhoneシミュレーターで撮影。過去の週にはサンプルの運動�
 | 10分 | 4種目 | 2周 |
 | 15分以上 | 4〜5種目 | 3周 |
 
-「今日」で目的と体調を選びます。運動中は手順と回数を1種目ずつ確認し、左右に分けて行うサイドプランクではタイマーを使えます。
+「今日」で時間を選び、「見比べる」を開くと、お腹まわり・胸と腕・脚と体幹・全身の種目が並びます。気になるメニューを選ぶと「今日」に戻ります。「疲れている」を選んだ日は2分に絞り、「痛みがある」を選んだ日は開始と再開を止めます。
 
-- **中断**　「後で続ける」を選ぶか、アプリを閉じると、同じiPhoneで途中の種目から再開できます。サイドプランクは一時停止や中断、アプリを離れた時点の左右と残り秒数も端末に残ります。「再開」を押すまで計測は進みません。
+- **中断**　「後で続ける」を選ぶか、アプリを閉じると、同じiPhoneで途中の種目から再開できます。
+- **計測**　サイドプランクは片側ずつ計ります。計測の途中で前後の種目に移ったりリセットしたりするときは、確認が出ます。「計測に戻る」を選ぶと残り秒数が保たれ、「再開」を押すまで進みません。
 - **完了**　最後の種目で「完了して記録」を押すと、1回分が残ります。途中のメニューを破棄しても、過去の記録は残ります。
 - **記録**　週ごとに、運動した日、完了した回数、メニューの所要時間の目安を表示します。
 
@@ -27,14 +28,26 @@ iPhoneシミュレーターで撮影。過去の週にはサンプルの運動�
 3. 2分を選び、2番目の種目まで進めて「中断」→「後で続ける」を選びます。
 4. アプリを開き直し、「続きから始める」で2番目の種目を完了します。「記録を見る」で、完了したメニューが1件残っていることを確認できます。
 
-Firebaseの設定がない状態で運動の選択、記録、毎日20:50のリマインダーを試せます。コーチのひとことはiOS 26以降で利用できる場合にAppleの端末内モデルで生成し、その他の場合は定型文から選びます。
+Firebaseの設定がない場合は「今日」と「記録」の2画面です。毎日20:50のリマインダーも使えます。「別のヒント」では、最初の種目の構え方や注意点を確認できます。[ヒントの選び方](docs/AI_ARCHITECTURE.md)
+
+## 紹介ページでメニューを試す
+
+[public/index.html](public/index.html) をブラウザで開くと、3つの時間と4つの目的を選べます。各組み合わせの最初の例を表示します。運動記録は保存しません。
+
+アプリ側の種目を変更したら、次の手順で例を更新します。
+
+```sh
+mkdir -p .build
+swiftc FutureBody/Models/Workout.swift Scripts/ExportMenus.swift -o .build/export-menus
+.build/export-menus > public/examples.js
+```
 
 ## 同期と仲間
 
 自分のFirebaseプロジェクトを使う場合は、匿名認証とFirestoreを有効にし、iOS用の設定を `FutureBody/GoogleService-Info.plist` に置きます。このファイルとCLIの接続先を設定する `.firebaserc` はGitの管理対象外です。
 
 - **同期**　匿名アカウントに今日の状態と完了記録を保存します。途中の種目は端末にだけ残り、友達にも共有されません。
-- **仲間**　招待コードでつながります。表示名と活動日数を見せるには「活動を友達に共有」をオンにします。サーバー処理にはCloud Functionsを使います。
+- **仲間**　Firebaseの設定があるときだけ表示します。8文字の招待コードでつながります。表示名と活動日数を見せるには「活動を友達に共有」をオンにします。サーバー処理にはCloud Functionsを使います。
 - **通知**　友達の完了通知にはFCMとAPNsが必要です。自分のリマインダーはiPhoneで予約します。iPhoneの設定で通知をオフにすると、アプリの設定に戻ったときに予約を解除します。再開するには通知を許可して、リマインダーをオンにしてください。
 
 [共有する情報と停止方法](docs/SOCIAL_FEATURE_DESIGN.md) · [プライバシーポリシーの原稿](public/privacy.html)
@@ -60,7 +73,7 @@ firebase emulators:exec --only firestore --project demo-rebody-tests 'npm --pref
 | 記録を残し、重複を除く | [WorkoutStore.swift](FutureBody/Store/WorkoutStore.swift) |
 | 友達の活動を読み出す | [FriendService.swift](FutureBody/Services/FriendService.swift)・[Firestoreのルール](firestore.rules) |
 | 招待、集計、通知を処理する | [Cloud Functions](functions/src/index.ts) |
-| コーチのひとことを作る | [LocalCoachService.swift](FutureBody/Services/LocalCoachService.swift) |
+| ヒントを選ぶ | [LocalCoachService.swift](FutureBody/Services/LocalCoachService.swift) |
 
 [設計の背景](docs/PRODUCT_INSIGHTS.md) · [トレーニングの構成](docs/WORKOUT_DESIGN.md) · [配布前の確認](docs/RELEASE_CHECKLIST.md)
 
