@@ -1,8 +1,9 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "Node16",
     "target": "es2022",
-    "moduleResolution": "node",
+    "moduleResolution": "Node16",
+    "types": ["node"],
     "outDir": "lib",
     "rootDir": "src",
     "strict": true,

@@ -4,6 +4,7 @@ struct WorkoutSession: Identifiable, Equatable {
     let id: UUID
     let plan: WorkoutPlan
     private(set) var position: Int
+    private(set) var timerProgress: IntervalTimer.Progress?
 
     init(plan: WorkoutPlan, id: UUID = UUID()) {
         self.id = id
@@ -17,6 +18,16 @@ struct WorkoutSession: Identifiable, Equatable {
     var exercise: Exercise? { exercise(at: position) }
     var nextExercise: Exercise? { exercise(at: position + 1) }
 
+    var timer: IntervalTimer? {
+        guard let seconds = exercise?.secondsPerSide else { return nil }
+        return IntervalTimer(seconds: seconds, progress: timerProgress)
+    }
+
+    mutating func rememberTimer(_ timer: IntervalTimer) {
+        guard timer.seconds == exercise?.secondsPerSide else { return }
+        timerProgress = timer.progress
+    }
+
     private func exercise(at index: Int) -> Exercise? {
         guard index >= 0, index < total else { return nil }
         return plan.exercises[index % plan.exercises.count]
@@ -24,6 +35,7 @@ struct WorkoutSession: Identifiable, Equatable {
 
     mutating func advance() -> Bool {
         guard !finished else { return false }
+        timerProgress = nil
         position += 1
         return finished
     }
@@ -31,6 +43,7 @@ struct WorkoutSession: Identifiable, Equatable {
     @discardableResult
     mutating func goBack() -> Bool {
         guard position > 0, !finished else { return false }
+        timerProgress = nil
         position -= 1
         return true
     }
@@ -42,12 +55,29 @@ extension WorkoutSession {
         let planID: String
         let exerciseIDs: [String]
         let position: Int
+        let timerProgress: IntervalTimer.Progress?
+
+        init(_ session: WorkoutSession) {
+            id = session.id
+            planID = session.plan.id
+            exerciseIDs = session.plan.exercises.map(\.id)
+            position = session.position
+            timerProgress = session.timerProgress
+        }
+
+        init(from decoder: Decoder) throws {
+            let fields = try decoder.container(keyedBy: CodingKeys.self)
+            id = try fields.decode(UUID.self, forKey: .id)
+            planID = try fields.decode(String.self, forKey: .planID)
+            exerciseIDs = try fields.decode([String].self, forKey: .exerciseIDs)
+            position = try fields.decode(Int.self, forKey: .position)
+            timerProgress = try? fields.decode(IntervalTimer.Progress.self, forKey: .timerProgress)
+        }
     }
 
     var checkpoint: Data? {
         guard !finished else { return nil }
-        let point = Checkpoint(id: id, planID: plan.id, exerciseIDs: plan.exercises.map(\.id), position: position)
-        return try? JSONEncoder().encode(point)
+        return try? JSONEncoder().encode(Checkpoint(self))
     }
 
     static func restore(_ data: Data) -> WorkoutSession? {
@@ -58,22 +88,51 @@ extension WorkoutSession {
         else { return nil }
         var session = WorkoutSession(plan: plan, id: point.id)
         session.position = point.position
+        if let seconds = session.exercise?.secondsPerSide {
+            session.rememberTimer(IntervalTimer(seconds: seconds, progress: point.timerProgress))
+        }
         return session
     }
 }
 
 struct IntervalTimer: Equatable {
+    struct Progress: Codable, Equatable {
+        let remaining: TimeInterval
+        let secondSide: Bool
+    }
+
     let seconds: Int
+    private(set) var secondSide = false
     private var held: TimeInterval
     private var startedAt: TimeInterval?
 
-    init(seconds: Int) {
+    init(seconds: Int, progress: Progress? = nil) {
         self.seconds = max(0, seconds)
         held = TimeInterval(self.seconds)
+        if let progress, (0...held).contains(progress.remaining) {
+            held = progress.remaining
+            secondSide = progress.secondSide
+        }
+    }
+
+    var progress: Progress? {
+        guard secondSide || held < TimeInterval(seconds) else { return nil }
+        return Progress(remaining: held, secondSide: secondSide)
+    }
+
+    mutating func startOtherSide(at now: TimeInterval) {
+        guard !secondSide, remaining(at: now) == 0 else { return }
+        reset()
+        secondSide = true
+        start(at: now)
+    }
+
+    static func displaySeconds(_ duration: TimeInterval) -> Int {
+        Int(duration.rounded(.up))
     }
 
     func remaining(at now: TimeInterval) -> Int {
-        Int(remainingTime(at: now).rounded(.up))
+        Self.displaySeconds(remainingTime(at: now))
     }
 
     func running(at now: TimeInterval) -> Bool {
@@ -91,6 +150,7 @@ struct IntervalTimer: Equatable {
     }
 
     mutating func reset() {
+        secondSide = false
         held = TimeInterval(seconds)
         startedAt = nil
     }

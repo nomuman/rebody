@@ -138,6 +138,12 @@ final class WorkoutStore: ObservableObject {
         saveProgress(session)
     }
 
+    func rememberTimer(_ timer: IntervalTimer, from step: WorkoutSession) {
+        guard var session = inProgress, session == step else { return }
+        session.rememberTimer(timer)
+        if session != step { saveProgress(session) }
+    }
+
     func discardWorkout() {
         userDefaults.removeObject(forKey: progressKey)
         inProgress = nil

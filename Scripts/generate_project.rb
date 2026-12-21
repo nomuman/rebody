@@ -12,7 +12,7 @@ firebase_package = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageR
 firebase_package.repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git"
 firebase_package.requirement = {
   "kind" => "exactVersion",
-  "version" => "12.17.0"
+  "version" => "13.3.0"
 }
 project.root_object.package_references << firebase_package
 
