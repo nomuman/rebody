@@ -15,26 +15,26 @@ struct DailyStateSheet: View {
                         }
                     }
                     .pickerStyle(.menu)
-                } header: {
-                    Text("今日の目的")
                 } footer: {
                     Text(draft.focus.detail)
                 }
 
                 Section {
-                    Picker("使える時間", selection: $draft.availableMinutes) {
-                        ForEach(SessionType.allCases) { type in
-                            Text(type.durationLabel).tag(type.minutes)
+                    if draft.energy == .low {
+                        Text("疲れている日は2分")
+                    } else {
+                        Picker("使える時間", selection: $draft.availableMinutes) {
+                            ForEach(SessionType.allCases) { type in
+                                Text(type.durationLabel).tag(type.minutes)
+                            }
                         }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
                 } header: {
                     Text("使える時間")
                 } footer: {
-                    if store.inProgress == nil {
-                        Text("疲れている日は2分のメニューを表示します。")
-                    } else {
-                        Text("途中のメニューはそのままです。目的と時間の変更は次に始める運動から反映されます。")
+                    if store.inProgress != nil {
+                        Text("目的と時間の変更は次のメニューから反映します。")
                     }
                 }
 
@@ -50,18 +50,14 @@ struct DailyStateSheet: View {
                             Text(status.title).tag(status)
                         }
                     }
-                } header: {
-                    Text("今日の体調")
                 } footer: {
-                    Text("痛みがある日は休みます。違和感が出たら途中でやめ、無理のない種目へ替えてください。")
+                    Text("痛みがある日は休みます。違和感が出たら中止してください。")
                 }
 
                 Section {
                     Toggle("途中で中断しそう", isOn: $draft.interruptionRisk)
-                } header: {
-                    Text("中断するとき")
                 } footer: {
-                    Text("ヒントの内容が変わります。オフでも中断した種目から再開できます。")
+                    Text("再開のヒントを優先します。オフでも再開できます。")
                 }
             }
             .font(AppFont.regular(16, relativeTo: .body))

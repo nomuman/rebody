@@ -16,22 +16,19 @@
   </header>
   <main class="home">
     <section aria-labelledby="title" class="intro">
-      <h1 id="title">自宅での筋トレを<br>iPhoneに記録</h1>
-      <p>時間と目的を選ぶと、今日の種目と回数が決まります。運動した日は週ごとに見返せます。</p>
+      <h1 id="title">今日の筋トレ例</h1>
       <div class="cover">
         <img src="training-day.jpg" width="1480" height="592" alt="">
         <div role="status" aria-atomic="true">
-          <span id="choice">お腹まわり</span>
-          <strong id="duration">2分</strong>
+          <strong id="choice">お腹まわり</strong>
           <span id="route">2種目を1周</span>
         </div>
       </div>
     </section>
-    <section class="preview" aria-labelledby="sample">
-      <h2 id="sample">メニュー例</h2>
+    <section class="preview" aria-label="メニュー例">
       <div id="picker" hidden>
         <fieldset>
-          <legend>使える時間</legend>
+          <legend>時間</legend>
           <div class="times">
             <label><input type="radio" name="time" value="2分" checked><span>2分</span></label>
             <label><input type="radio" name="time" value="10分"><span>10分</span></label>
@@ -47,7 +44,6 @@
           </select>
         </label>
       </div>
-      <p id="guide" hidden>種目名を押すと手順が開きます。</p>
       <ol id="exercises" aria-label="種目と回数">
         <li class="move"><span>ひざつきプッシュアップ</span><strong>5〜8回</strong></li>
         <li class="move"><span>デッドバグ</span><strong>左右6回</strong></li>
@@ -61,14 +57,12 @@
           </details>
         </li>
       </template>
-      <p class="note">時間は目安です。アプリでは同じ目的でも日によって種目が変わります。</p>
+      <p class="note">時間は目安です。アプリの種目は日付と完了回数で変わります。</p>
     </section>
-    <section class="resume">
-      <h2>途中で呼ばれたら</h2>
-      <p>「中断」から「後で続ける」を選びます。次に同じiPhoneで開いたら「続きから始める」でその種目に戻れます。</p>
-      <a href="support.html">中断と記録の使い方</a>
-    </section>
+    <p class="resume">iPhoneでは途中の種目から再開できます。<br>
+      <a href="support.html#resume">中断と再開の手順</a>
+    </p>
   </main>
-  <footer><a href="privacy.html">プライバシーポリシー</a><a href="support.html#contact">お問い合わせ</a></footer>
+  <footer><a href="support.html#contact">お問い合わせ</a></footer>
 </body>
 </html>

@@ -39,18 +39,16 @@ struct SettingsView: View {
                    let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                     Link("iPhoneの通知設定を開く", destination: url)
                 }
-            } header: {
-                Text("通知")
             } footer: {
                 switch store.reminderIssue {
                 case .denied:
-                    Text("iPhoneで通知がオフです。通知を許可してから、ここでリマインダーをオンにしてください。")
+                    Text("iPhoneで通知を許可してから、ここでオンにしてください。")
                 case .missing:
-                    Text("通知の予約が見つかりません。もう一度オンにしてください。")
+                    Text("通知が未設定です。もう一度オンにしてください。")
                 case .failed:
-                    Text("通知を予約できませんでした。もう一度お試しください。")
+                    Text("通知を設定できません。もう一度お試しください。")
                 case nil:
-                    Text("このiPhoneで、トレーニングの時間をお知らせします。")
+                    EmptyView()
                 }
             }
 
@@ -61,24 +59,13 @@ struct SettingsView: View {
                 Text("データ")
             } footer: {
                 if store.hasCloudConfiguration {
-                    Text("今日の状態と完了した運動を同期します。再開位置の保存とヒントの作成はこのiPhoneで行います。")
-                } else {
-                    Text("設定と運動記録はこのiPhoneに保存します。ヒントも端末内で作ります。")
+                    Text("今日の状態と運動記録を同期します。再開位置とヒントは端末内のみです。")
                 }
-            }
-
-            Section {
-                Text("LINE Seed JP")
-                Text("© LY Corporation. SIL Open Font License 1.1")
-                    .font(AppFont.regular(13, relativeTo: .caption))
-                    .foregroundStyle(AppColor.caption)
-            } header: {
-                Text("フォント")
             }
 
             if store.hasCloudConfiguration {
                 Section {
-                    Text("「仲間」で共有をオンにすると、友達に表示名、活動日数、最終運動日が見えます。友達の通知を受け取るときは、通知先を識別するトークンをFirebaseに保存します。")
+                    Text("「仲間」で共有すると、友達に表示名・運動日数・最終運動日が見えます。友達の通知を受け取る場合は、通知先のトークンをFirebaseに保存します。")
                         .font(AppFont.regular(14, relativeTo: .subheadline))
                         .foregroundStyle(AppColor.caption)
                 } header: {
@@ -89,8 +76,12 @@ struct SettingsView: View {
             Section {
                 Link("プライバシーポリシー", destination: URL(string: "https://future-body-app-20260816.web.app/privacy")!)
                 Link("サポート", destination: URL(string: "https://future-body-app-20260816.web.app/support")!)
-            } header: {
-                Text("ご案内")
+                DisclosureGroup("使用フォント") {
+                    Text("LINE Seed JP")
+                    Text("© LY Corporation. SIL Open Font License 1.1")
+                        .font(AppFont.regular(13, relativeTo: .caption))
+                        .foregroundStyle(AppColor.caption)
+                }
             }
 
             Section {

@@ -38,13 +38,13 @@ enum LocalCoachMessage {
 
     static func make(state: DailyState, plan: WorkoutPlan) -> String {
         if state.bodyStatus == .pain {
-            return "痛みがある日は運動を休む日です。"
+            return "今日は運動を休む日です。"
         }
         if state.availableMinutes <= 2 || state.energy == .low {
-            return "今日は2分。2種目を1周したら「完了して記録」を押します。"
+            return "2分のメニューは2種目を1周。"
         }
         if state.interruptionRisk {
-            return "「中断」で「後で続ける」を選ぶと、今の種目から再開できます。"
+            return "「中断」→「後で続ける」で今の種目から再開できます。"
         }
         guard let first = plan.exercises.first else { return "" }
         return first.keyPoint

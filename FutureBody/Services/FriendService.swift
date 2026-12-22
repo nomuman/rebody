@@ -30,12 +30,12 @@ struct FriendProfile: Identifiable, Hashable {
         guard activityVisible else { return "活動は非公開です" }
         guard let lastWorkoutDate else { return "まだ記録がありません" }
         if lastWorkoutDate == Self.dateKey(for: Date()) {
-            return "今日トレーニング済み"
+            return "今日の運動を完了"
         }
         if lastWorkoutDate == Self.dateKey(for: Date(timeIntervalSinceNow: -86_400)) {
-            return "昨日トレーニング済み"
+            return "昨日の運動を完了"
         }
-        return "最終実行 \(lastWorkoutDate.replacingOccurrences(of: "-", with: "/"))"
+        return "最終運動日 \(lastWorkoutDate.replacingOccurrences(of: "-", with: "/"))"
     }
 
     private static func dateKey(for date: Date) -> String {
@@ -57,13 +57,13 @@ enum FriendServiceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return "友達機能の接続準備中です。あとでもう一度お試しください。"
+            return "友達機能が未設定です。"
         case .notSignedIn:
-            return "接続準備中です。少し待ってからもう一度お試しください。"
+            return "接続中です。少し待ってからお試しください。"
         case .invalidResponse:
             return "処理結果を確認できませんでした。もう一度お試しください。"
         case .notificationsDenied:
-            return "通知が許可されていません。iPhoneの設定から通知を許可してください。"
+            return "iPhoneの設定で通知を許可してください。"
         }
     }
 }
