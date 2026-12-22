@@ -52,7 +52,7 @@ struct WorkoutPlayerView: View {
                 }
                 Button("運動に戻る", role: .cancel) {}
             } message: {
-                Text("「後で続ける」を選ぶと、今の種目と残り時間をこのiPhoneに保存します。")
+                Text("「後で続ける」で種目と残り時間をこのiPhoneに保存します。")
             }
         }
     }
@@ -119,7 +119,7 @@ struct WorkoutPlayerView: View {
                         .font(AppFont.bold(15))
                         .foregroundStyle(AppColor.accent)
                 }
-                Text("余裕を残せる回数で止めてください。痛みや違和感が出たら中止しましょう。")
+                Text("余力を残し、痛みや違和感が出たら中止してください。")
                     .font(AppFont.regular(14, relativeTo: .subheadline))
                     .foregroundStyle(AppColor.caption)
             }
@@ -191,7 +191,7 @@ struct WorkoutPlayerView: View {
             }
             Button("計測に戻る", role: .cancel) {}
         } message: { _ in
-            Text("計測を一時停止しました。取り消すと最初の側から計り直しになります。")
+            Text("一時停止中です。取り消すと最初の側から計り直します。")
         }
     }
 
@@ -293,7 +293,7 @@ private struct SideTimer: View {
             let secondSide = timer.secondSide
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text(secondSide ? "反対側" : "片側ずつ \(seconds)秒")
+                    Text(secondSide ? "反対側" : "片側ずつ")
                         .font(AppFont.bold(16))
                     Spacer()
                     Text("\(remaining)秒")
@@ -304,7 +304,7 @@ private struct SideTimer: View {
                 ProgressView(value: Double(remaining), total: Double(seconds))
                     .accessibilityHidden(true)
                 if remaining == 0 {
-                    Text(secondSide ? "両側の計測が終わりました。" : "反対側の姿勢をとってから始めてください。")
+                    Text(secondSide ? "両側の計測が終わりました。" : "反対側の姿勢をとってください。")
                         .font(AppFont.regular(15))
                 }
                 let actions = typeSize >= .xxLarge

@@ -50,7 +50,7 @@ struct TeamView: View {
 
     private var identityCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeading("表示名", subtitle: "活動の共有をオンにすると、友達にこの名前が見えます。")
+            SectionHeading("表示名", subtitle: "共有すると友達に見える名前です。")
             HStack(spacing: 10) {
                 TextField("表示名", text: $displayNameDraft)
                     .textFieldStyle(.roundedBorder)
@@ -67,7 +67,7 @@ struct TeamView: View {
 
     private var inviteCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeading("友達を招待", subtitle: "コードは24時間以内に1人だけ使えます。")
+            SectionHeading("友達を招待", subtitle: "1人用・24時間有効")
 
             Button {
                 processingInvite = true
@@ -136,7 +136,7 @@ struct TeamView: View {
             ))
             .font(AppFont.bold(16, relativeTo: .body))
 
-            Text("友達がその日のトレーニングを終えたら、1日1回だけ通知します。")
+            Text("友達が運動を終えたら1日1回通知します。")
                 .font(AppFont.regular(13, relativeTo: .caption))
                 .foregroundStyle(.secondary)
         }
@@ -145,7 +145,7 @@ struct TeamView: View {
 
     private var friendsList: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeading("友達の活動", subtitle: "運動日数は友達が最後に記録した時点の集計です。")
+            SectionHeading("友達の活動", subtitle: "日数は友達の最終記録時点です。")
 
             if friends.isLoading && friends.friends.isEmpty {
                 ProgressView()
@@ -164,13 +164,13 @@ struct TeamView: View {
 
     private var inviteCodeSheet: some View {
         VStack(spacing: 18) {
-            Text("このコードを友達に送ってください")
+            Text("招待コード")
                 .font(AppFont.bold(18, relativeTo: .headline))
             Text(inviteCode)
                 .font(AppFont.extraBold(34, relativeTo: .title))
                 .tracking(5)
                 .foregroundStyle(AppColor.accent)
-            Text("24時間有効です。")
+            Text("1人用・24時間有効")
                 .font(AppFont.regular(14, relativeTo: .body))
                 .foregroundStyle(.secondary)
             ShareLink(item: inviteCode) {

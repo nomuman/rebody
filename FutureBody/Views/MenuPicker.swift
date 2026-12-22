@@ -34,7 +34,7 @@ struct MenuPicker: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
             .listStyle(.plain)
-            .navigationTitle("\(store.recommendedPlan.type.durationLabel)のメニューを選ぶ")
+            .navigationTitle("\(store.recommendedPlan.type.durationLabel)のメニュー")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

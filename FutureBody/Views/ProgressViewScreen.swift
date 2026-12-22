@@ -12,24 +12,26 @@ struct ProgressViewScreen: View {
         let week = WorkoutWeek(containing: selectedWeek ?? today, records: store.records)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                weekPicker(week)
-                WeekStrip(week: week)
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-                layout {
-                    metric("運動した日", "\(week.activeDays)日")
-                    metric("この週の完了", "\(week.records.count)回")
-                    metric("累計", "\(store.totalCompleted)回")
+                if !store.records.isEmpty {
+                    weekPicker(week)
+                    WeekStrip(week: week)
+                    let layout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+                    layout {
+                        metric("運動した日", "\(week.activeDays)日")
+                        metric("この週の完了", "\(week.records.count)回")
+                        metric("累計", "\(store.totalCompleted)回")
+                    }
+                    Divider()
                 }
-                Divider()
                 if week.records.isEmpty {
                     emptyWeek
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("完了したメニュー")
                             .font(AppFont.bold(20, relativeTo: .title3))
-                        Text("分数は選んだメニューの目安です。")
+                        Text("時間はメニューの目安です。")
                             .font(AppFont.regular(14, relativeTo: .subheadline))
                             .foregroundStyle(AppColor.caption)
                     }
@@ -124,8 +126,7 @@ struct ProgressViewScreen: View {
 
     private var emptyWeek: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeading(store.records.isEmpty ? "まだ記録がありません" : "この週の記録はありません",
-                           subtitle: "最後の種目まで終えたメニューがここに残ります。")
+            SectionHeading(store.records.isEmpty ? "まだ記録がありません" : "この週の記録はありません")
             if let last = store.lastCompletedDate, last <= today {
                 Button("最後に運動した週を見る") {
                     selectedWeek = last
@@ -228,7 +229,7 @@ private struct CompletedWorkout: View {
                     } else {
                         SectionHeading(record.sessionType.title, subtitle: "以前のメニューです。種目の詳細はありません。")
                     }
-                    Text("回数と分数はメニューに設定された目安です。")
+                    Text("回数と時間は目安です。")
                         .font(AppFont.regular(14, relativeTo: .subheadline))
                         .foregroundStyle(AppColor.caption)
                 }
