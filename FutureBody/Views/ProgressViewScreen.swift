@@ -142,7 +142,7 @@ struct ProgressViewScreen: View {
         let plan = WorkoutCatalog.all.first { $0.id == record.planID }
         return HStack(spacing: 14) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.title2)
+                .font(AppFont.regular(22, relativeTo: .title2))
                 .foregroundStyle(AppColor.accent)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
@@ -187,7 +187,7 @@ struct WeekStrip: View {
                         .frame(minWidth: 32, minHeight: 32)
                         .background(done ? AppColor.buttonFill : AppColor.accentSoft, in: Circle())
                     Image(systemName: done ? "checkmark" : "minus")
-                        .font(.caption.bold())
+                        .font(AppFont.bold(12, relativeTo: .caption))
                         .foregroundStyle(done || today ? AppColor.accent : AppColor.caption)
                 }
                 .padding(.bottom, 5)

@@ -1,10 +1,17 @@
+@import "line-seed-jp.css";
+
+html, button, input, select, optgroup, option, textarea, pre, code, kbd, samp, svg text {
+  font-family: "LINE Seed JP";
+}
+input::file-selector-button { font: inherit; }
+
 * { box-sizing: border-box; }
 body {
   margin: auto;
   container-type: inline-size;
   width: min(100% - min(2.25rem, 10vw), 66rem);
   color: #112f2c;
-  font: 100%/1.8 system-ui, sans-serif;
+  font: 100%/1.8 "LINE Seed JP";
   overflow-wrap: anywhere;
 }
 header, footer, .focus, .move {
@@ -137,7 +144,7 @@ select {
   content: counter(move, decimal-leading-zero);
   flex-shrink: 0;
   color: #715a39;
-  font: 650 .85rem/1.5 ui-monospace, monospace;
+  font: 650 .85rem/1.5 "LINE Seed JP";
 }
 #exercises summary::after {
   content: "";

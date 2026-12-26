@@ -141,7 +141,8 @@ struct WorkoutPlayerView: View {
             ForEach(Array(exercise.steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: 13) {
                     Text("\(index + 1)")
-                        .font(.headline.monospacedDigit())
+                        .font(AppFont.bold(17))
+                        .monospacedDigit()
                         .foregroundStyle(AppColor.accent)
                         .accessibilityHidden(true)
                     Text(step)
@@ -239,7 +240,7 @@ struct WorkoutPlayerView: View {
         ScrollView {
             VStack(spacing: 22) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 65))
+                    .font(AppFont.regular(65, relativeTo: .largeTitle))
                     .foregroundStyle(AppColor.accent)
                     .accessibilityHidden(true)
                 Text("今日の運動を記録しました")

@@ -81,7 +81,7 @@ struct TodayView: View {
             Spacer(minLength: 0)
             Button { showingSettings = true } label: {
                 Image(systemName: "gearshape")
-                    .font(.title3)
+                    .font(AppFont.regular(20, relativeTo: .title3))
                     .frame(width: 44, height: 44)
                     .background(AppColor.accentSoft, in: Circle())
             }
@@ -228,7 +228,7 @@ struct TodayView: View {
     private var rest: some View {
         VStack(alignment: .leading, spacing: 15) {
             Image(systemName: "leaf.fill")
-                .font(.largeTitle)
+                .font(AppFont.regular(34, relativeTo: .largeTitle))
                 .foregroundStyle(AppColor.accent)
                 .accessibilityHidden(true)
             Text("今日は休む日")
