@@ -83,6 +83,14 @@ test("all sample rounds have English names and targets in the offline pocket lis
     await page.getByLabel(duration, { exact: true }).check();
     for (const focus of ["お腹まわり", "胸と腕", "脚と体幹", "全身"]) {
       await page.locator("#focus").selectOption(focus);
+      const fits = await page.locator("#focus").evaluate(select => {
+        const style = getComputedStyle(select);
+        const context = document.createElement("canvas").getContext("2d");
+        context.font = style.font;
+        const textWidth = context.measureText(select.selectedOptions[0].text).width;
+        return textWidth <= select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      });
+      assert.equal(fits, true, focus);
       await page.locator("#pocket").click();
       const count = await page.locator("#exercises > li").count();
       const total = count * ({ "2分": 1, "10分": 2, "15分以上": 3 })[duration];

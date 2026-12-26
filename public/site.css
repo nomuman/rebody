@@ -178,6 +178,15 @@ select {
   .focus { margin-block: .9rem 1.5rem; }
   fieldset { margin-top: .55rem; }
 }
+@container (max-width: 25rem) {
+  .focus { display: block; }
+  select {
+    display: block;
+    width: 100%;
+    padding-inline: .35rem 1.55rem;
+    background-position: right .86rem center, right .5rem center;
+  }
+}
 @container (max-width: 21rem) {
   header, footer { font-size: .805rem; gap: .7rem; }
   .brand { font-size: 1.15rem; }
@@ -192,13 +201,6 @@ select {
   .cover div { padding: .72rem; font-size: .9rem; }
   .cover strong { font-size: 1.4em; }
   .times { grid-template-columns: 1fr; }
-  .focus { display: block; }
-  select {
-    display: block;
-    width: 100%;
-    padding-inline: .35rem 1.55rem;
-    background-position: right .86rem center, right .5rem center;
-  }
   #exercises summary {
     display: grid;
     grid-template-columns: 1fr auto;
