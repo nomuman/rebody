@@ -55,17 +55,17 @@ const english = {
 };
 let en = navigator.language.startsWith("en");
 
-function translated(target) {
-  if (!en) return target;
+function translated(target, inEnglish) {
+  if (!inEnglish) return target;
   return target.replace(/^左右([0-9]+)秒$/, "$1 sec per side")
     .replace(/^左右([0-9]+)回$/, "$1 per side").replace("〜", "–").replace("回", " reps");
 }
 
-function pocketRows() {
+function pocketRows(menu = shown, inEnglish = en) {
   const rows = [];
-  for (let round = 1; round <= shown.rounds; round++) {
-    shown.exercises.forEach(([name, target], i) => {
-      const label = (en ? english[name] || name : name) + " · " + translated(target);
+  for (let round = 1; round <= menu.rounds; round++) {
+    menu.exercises.forEach(([name, target], i) => {
+      const label = (inEnglish ? english[name] || name : name) + " · " + translated(target, inEnglish);
       rows.push({ round, label, line: round + "." + (i + 1) + " " + label });
     });
   }
@@ -90,15 +90,18 @@ function markPosition(index) {
   sheet.querySelector("#take").textContent = en ? "Save remaining list (.txt)" : "ここから保存（.txt）";
 }
 
+function listTitle(menu, inEnglish) {
+  return inEnglish ? english[menu.focus] + " · " + english[menu.duration]
+    : menu.focus + " · " + menu.duration;
+}
+
 function renderSheet() {
   sheet.lang = en ? "en" : "ja";
   const button = sheet.querySelector("#translate");
   button.lang = en ? "ja" : "en";
   button.textContent = en ? "日本語" : "English";
   sheet.querySelector("#closePocket").textContent = en ? "Close" : "閉じる";
-  sheet.querySelector("#sheetTitle").textContent = en
-    ? english[shown.focus] + " · " + english[shown.duration]
-    : shown.focus + " · " + shown.duration;
+  sheet.querySelector("#sheetTitle").textContent = listTitle(shown, en);
   sheet.querySelector("#sheetHint").textContent = en
     ? "Interrupted? Pick the next move. Take only the remaining steps with you."
     : "途中で呼ばれたら、次にやる種目を選んでください。ここから先だけ、メモにできます。";
@@ -145,4 +148,67 @@ sheet.querySelector("#take").onclick = () => {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+
+// Only accept an intact suffix of a known sample. Never skip an unchecked move.
+function readList(text) {
+  const [title, header, blank, ...lines] = text.replace(/^\uFEFF/, "").trimEnd().split(/\r?\n/);
+  const inEnglish = header === "Sample · round.move";
+  if ((!inEnglish && header !== "見本 · 周.種目") || blank !== "" || !lines.length) return;
+  const menu = menuExamples.find(item => title === "Re:Body · " + listTitle(item, inEnglish));
+  if (!menu) return;
+  const rows = pocketRows(menu, inEnglish);
+  const offset = rows.length - lines.length;
+  if (offset < 0) return;
+  let next = offset;
+  for (const [i, line] of lines.entries()) {
+    if (!/^\[([xX]| )\] /.test(line) || line.slice(4) !== rows[offset + i].line) return;
+    if (line[1] !== " ") {
+      if (next !== offset + i) return;
+      next++;
+    }
+  }
+  return { menu, inEnglish, next, done: next === rows.length };
+}
+
+const listFile = document.querySelector("#listFile");
+const fileStatus = document.querySelector("#fileStatus");
+document.querySelector("#resumeFile").hidden = false;
+let loading = 0;
+function cancelRead() {
+  loading++;
+  fileStatus.textContent = "";
+}
+picker.addEventListener("change", cancelRead);
+pocket.addEventListener("click", cancelRead);
+listFile.onchange = async () => {
+  const file = listFile.files[0];
+  if (!file) return;
+  listFile.value = "";
+  cancelRead();
+  const id = loading;
+  let result;
+  try {
+    if (file.size <= 16384) result = readList(await file.text());
+  } catch {
+    // The file may have moved since it was selected.
+  }
+  if (id !== loading) return;
+  if (!result) {
+    fileStatus.textContent = "元のメモと上からのチェック順を確認してください。 Check the original list and mark rows from the top.";
+    return;
+  }
+  if (result.done) {
+    fileStatus.textContent = "残りの種目はありません。 All listed moves are checked.";
+    return;
+  }
+  const { menu, inEnglish, next } = result;
+  picker.querySelector('input[value="' + menu.duration + '"]').checked = true;
+  focusArea.value = menu.focus;
+  showMenu();
+  en = inEnglish;
+  bookmarks.set(menu, next);
+  renderSheet();
+  sheet.showModal();
+  positions.querySelector("[aria-current]").focus();
 };

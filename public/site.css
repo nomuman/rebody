@@ -246,3 +246,7 @@ select {
 #positions button[aria-current]::before { content: "→ "; }
 #sheet #take { background: #155b50; color: white; }
 #bookmark { color: #753507; font-weight: 650; }
+
+#resumeFile { margin-block: .75rem; }
+#resumeFile summary { cursor: pointer; min-height: 44px; padding: .5rem 0; color: #115447; }
+#listFile { max-width: 100%; font: inherit; min-height: 44px; }

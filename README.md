@@ -34,9 +34,9 @@ Firebaseの設定がない場合は「今日」と「記録」の2画面です�
 
 リポジトリをダウンロードして展開し、[public/index.html](public/index.html) をブラウザで開くと、3つの時間と4つの目的を選べます。「お腹まわり」の2分で「デッドバグ」を開き、10分に替えてみてください。手順は開いたまま、左右6回が8回に変わります。このページには運動記録を保存しません。
 
-「続きからのメモを作る」で、次にやる種目を選んでください。2周目の3種目目なら「2.3」。ここから先だけをチェック欄付きのテキストにできます。メニューを見比べても、再読み込みするまではそれぞれの位置を覚えています。保存したファイルには見本の目的・時間・種目・回数が残ります。
+「続きからのメモを作る」で、次にやる種目を選んでください。2周目の3種目目なら「2.3」。ここから先だけをチェック欄付きのテキストにできます。メニューを見比べても、再読み込みするまではそれぞれの位置を覚えています。終えた行を上から順に `[x]` にしたら、次回は「メモから再開」で同じファイルを開いてください。飛び飛びのチェックや種目・回数の書き換えがあると、位置を変えずにお知らせします。
 
-**Try the pocket list in English.** Open [public/index.html](public/index.html) from the downloaded repository. Choose 10分 for ten minutes and select **Pocket list**. Switch to English if needed. Pick the next move, even halfway through a round. Save the remaining list to take it offline. This is a preview, with no workout log or timer.
+**Try the pocket list in English.** Open [public/index.html](public/index.html) from the downloaded repository. Choose 10分 for ten minutes and select **Pocket list**. Switch to English if needed. Pick the next move, even halfway through a round. Save the remaining list to take it offline. Mark completed rows `[x]` from the top, then use **Resume a pocket list** after reloading. The file stays on your device. No workout log or timer.
 
 アプリ側の種目を変更したら、次の手順で例を更新します。
 

@@ -105,3 +105,51 @@ test("all sample rounds have English names and targets in the offline pocket lis
     }
   }
 });
+
+test("a saved suffix survives reload and only a checked prefix advances the bookmark", async t => {
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: "ja", offline: true, viewport: { width: 320, height: 670 } });
+  page.setDefaultTimeout(5000);
+  await page.goto(pathToFileURL(resolve(__dirname, "../public/index.html")).href);
+  await page.getByLabel("10分", { exact: true }).check();
+  await page.click("#pocket");
+  await page.locator("#positions button").nth(5).click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#take")]);
+  const text = await require("node:fs/promises").readFile(await file.path(), "utf8");
+  await page.reload();
+  await page.click("#resumeFile summary");
+  async function open(content) {
+    await page.setInputFiles("#listFile", { name: "list.txt", mimeType: "text/plain", buffer: Buffer.from(content) });
+  }
+  for (const invalid of [text.replace("2.3", "2.2"), text.replace("[ ] 2.3", "[x] 2.3"), "bad"]) {
+    await open(invalid);
+    await page.waitForSelector("#fileStatus:not(:empty)");
+    assert.match(await page.innerText("#fileStatus"), /Check the original/);
+    assert.equal(await page.inputValue("#picker input:checked"), "2分");
+  }
+  await open(text.replaceAll("[ ]", "[x]"));
+  await page.waitForSelector("#fileStatus:not(:empty)");
+  assert.match(await page.innerText("#fileStatus"), /All listed/);
+  await open(text.replace("[ ]", "[x]").replaceAll("\n", "\r\n"));
+  await page.waitForSelector("#sheet[open]");
+  assert.match(await page.innerText("#positions [aria-current]"), /2\.3 デッドバグ/);
+  assert.equal(await page.inputValue("#picker input:checked"), "10分");
+  assert.equal(await page.evaluate(() => document.querySelector("#positions [aria-current]") === document.activeElement), true);
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+  const checked = await page.evaluate(() => {
+    let count = 0;
+    for (const menu of menuExamples) for (const lang of [true,false]) {
+      const rows = pocketRows(menu, lang);
+      for (let i = 0; i < rows.length; i++) {
+        const head = ["Re:Body · " + listTitle(menu,lang), lang ? "Sample · round.move" : "見本 · 周.種目", ""];
+        const data = head.concat(rows.slice(i).map(r => "[ ] " + r.line));
+        const parsed = readList(data.join("\n"));
+        if (!parsed || parsed.menu !== menu || parsed.next !== i || parsed.inEnglish !== lang) return -1;
+        count++;
+      }
+    }
+    return count;
+  });
+  assert.equal(checked, 200);
+});

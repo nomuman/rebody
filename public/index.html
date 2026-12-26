@@ -45,6 +45,13 @@
         </label>
       </div>
       <button type="button" id="pocket" hidden>続きからのメモを作る <span lang="en">· Pocket list</span></button>
+      <details id="resumeFile" hidden>
+        <summary>メモから再開 <span lang="en">· Resume a pocket list</span></summary>
+        <p class="note">終えた分を上から順に [x] にして、保存したテキストを選ぶと、次の種目が開きます。ファイルは送信しません。</p>
+        <p lang="en" class="note">Mark finished rows [x] from the top. Open the saved text file to find the next move. Your file stays here.</p>
+        <input id="listFile" type="file" accept=".txt,text/plain" aria-label="メモを開く / Open list">
+        <p id="fileStatus" role="status"></p>
+      </details>
       <ol id="exercises" aria-label="種目と回数">
         <li class="move"><span>ひざつきプッシュアップ</span><strong>5〜8回</strong></li>
         <li class="move"><span>デッドバグ</span><strong>左右6回</strong></li>
