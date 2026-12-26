@@ -78,6 +78,7 @@ test("all sample rounds have English names and targets in the offline pocket lis
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: "en", offline: true, viewport: { width: 320, height: 600 } });
   await page.goto(pathToFileURL(resolve(__dirname, "../public/index.html")).href);
+  assert.match(await page.locator("#focus").textContent(), /Chest and arms/);
   for (const duration of ["2分", "10分", "15分以上"]) {
     await page.getByLabel(duration, { exact: true }).check();
     for (const focus of ["お腹まわり", "胸と腕", "脚と体幹", "全身"]) {
@@ -89,6 +90,9 @@ test("all sample rounds have English names and targets in the offline pocket lis
       assert.doesNotMatch(await page.locator("#positions").innerText(), /[ぁ-ヿ一-龠]|undefined/);
       await page.locator("#positions button").last().click();
       assert.match(await page.locator("#bookmark").innerText(), /1 left/);
+      assert.equal(await page.locator("#positions .remaining").count(), 1);
+      assert.match(await page.locator("#positions button").last().innerText(), /1 left/);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.locator("#closePocket").click();
     }
   }

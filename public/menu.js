@@ -76,10 +76,15 @@ function markPosition(index) {
   const rows = pocketRows();
   const current = rows[index];
   bookmarks.set(shown, index);
+  for (const count of positions.querySelectorAll(".remaining")) count.remove();
   positions.querySelector("[aria-current]")?.removeAttribute("aria-current");
   positions.children[index].firstElementChild.setAttribute("aria-current", "step");
   const round = en ? "Round " + current.round : current.round + "周目";
   const remaining = rows.length - index;
+  const badge = document.createElement("small");
+  badge.className = "remaining";
+  badge.textContent = en ? " · " + remaining + " left" : " · 残り" + remaining + "種目";
+  positions.children[index].firstElementChild.append(badge);
   sheet.querySelector("#bookmark").textContent = round + " · " + current.label +
     (en ? " (" + remaining + " left)" : "（ここから" + remaining + "種目）");
   sheet.querySelector("#take").textContent = en ? "Save remaining list (.txt)" : "ここから保存（.txt）";
