@@ -28,22 +28,30 @@
     <section class="preview" aria-label="メニュー例">
       <div id="picker" hidden>
         <fieldset>
-          <legend>時間</legend>
+          <legend>時間 <span lang="en">· Minutes</span></legend>
           <div class="times">
             <label><input type="radio" name="time" value="2分" checked><span>2分</span></label>
             <label><input type="radio" name="time" value="10分"><span>10分</span></label>
             <label><input type="radio" name="time" value="15分以上"><span>15分以上</span></label>
           </div>
         </fieldset>
-        <label class="focus">目的
+        <label class="focus"><span>目的 <span lang="en">· Focus</span></span>
           <select id="focus">
-            <option>お腹まわり</option>
-            <option>胸と腕</option>
-            <option>脚と体幹</option>
-            <option>全身</option>
+            <option value="お腹まわり">お腹まわり · Core</option>
+            <option value="胸と腕">胸と腕 · Chest and arms</option>
+            <option value="脚と体幹">脚と体幹 · Legs and core</option>
+            <option value="全身">全身 · Full body</option>
           </select>
         </label>
       </div>
+      <button type="button" id="pocket" hidden>続きからのメモを作る <span lang="en">· Pocket list</span></button>
+      <details id="resumeFile" hidden>
+        <summary>メモから再開 <span lang="en">· Resume a pocket list</span></summary>
+        <p class="note">終えた分を上から順に [x] にして、保存したテキストを選ぶと、次の種目が開きます。ファイルは送信しません。</p>
+        <p lang="en" class="note">Mark finished rows [x] from the top. Open the saved text file to find the next move. Your file stays here.</p>
+        <input id="listFile" type="file" accept=".txt,text/plain" aria-label="メモを開く / Open list">
+        <p id="fileStatus" role="status"></p>
+      </details>
       <ol id="exercises" aria-label="種目と回数">
         <li class="move"><span>ひざつきプッシュアップ</span><strong>5〜8回</strong></li>
         <li class="move"><span>デッドバグ</span><strong>左右6回</strong></li>
@@ -64,5 +72,20 @@
     </p>
   </main>
   <footer><a href="support.html#contact">お問い合わせ</a></footer>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <div class="sheetBar">
+      <button type="button" id="translate"></button>
+      <button type="button" id="closePocket" autofocus></button>
+    </div>
+    <h2 id="sheetTitle"></h2>
+    <p id="sheetHint"></p>
+    <p id="bookmark" role="status"></p>
+    <ol id="positions"></ol>
+    <div class="sheetBar">
+      <button type="button" id="restart"></button>
+      <button type="button" id="take"></button>
+    </div>
+    <p class="note" id="sheetNote"></p>
+  </dialog>
 </body>
 </html>
