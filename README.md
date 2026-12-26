@@ -32,7 +32,7 @@ Firebaseの設定がない場合は「今日」と「記録」の2画面です�
 
 ## 紹介ページでメニューを試す
 
-[public/index.html](public/index.html) をブラウザで開くと、3つの時間と4つの目的を選べます。各メニューの種目名を押すと、アプリと同じ手順を読めます。このページには運動記録を保存しません。
+リポジトリをダウンロードして展開し、[public/index.html](public/index.html) をブラウザで開くと、3つの時間と4つの目的を選べます。「お腹まわり」の2分で「デッドバグ」を開き、10分に替えてみてください。手順は開いたまま、左右6回が8回に変わります。このページには運動記録を保存しません。
 
 アプリ側の種目を変更したら、次の手順で例を更新します。
 
@@ -53,6 +53,8 @@ swiftc FutureBody/Models/Workout.swift Scripts/ExportMenus.swift -o .build/expor
 [共有する情報と停止方法](docs/SOCIAL_FEATURE_DESIGN.md) · [プライバシーポリシーの原稿](public/privacy.html)
 
 ## テスト
+
+紹介ページは Node.js と Playwright の Chromium がある環境で `node --test Scripts/check-menu.cjs` を実行し、時間や目的を変えたときの手順と回数を確認できます。
 
 Xcodeで `FutureBodyTests` スキームを選び、Product → Testを実行します。[テスト](FutureBodyTests/WorkoutStoreTests.swift)では、メニューの選択、再起動後の記録、途中からの再開、通知の登録失敗と再試行、削除中の通知キャンセルを扱います。[メニューとタイマーのテスト](FutureBodyTests/TrainingTests.swift)では、周回、残り時間、週の境界も確認します。
 
