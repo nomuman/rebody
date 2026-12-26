@@ -8,6 +8,7 @@ final class FutureBodyAppDelegate: NSObject, UIApplicationDelegate, UNUserNotifi
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        AppFont.configureControls()
         UNUserNotificationCenter.current().delegate = self
         if FirebaseApp.app() != nil {
             Messaging.messaging().delegate = self

@@ -18,6 +18,7 @@ struct FutureBodyApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(store)
+                .font(AppFont.regular(17))
                 .tint(AppColor.accent)
         }
     }

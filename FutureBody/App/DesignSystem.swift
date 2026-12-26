@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum AppColor {
     static let buttonFill = Color(red: 0.13, green: 0.36, blue: 0.32)
@@ -19,6 +20,30 @@ enum AppColor {
 }
 
 enum AppFont {
+    // Navigation and tab titles are drawn by UIKit outside the SwiftUI font environment.
+    @MainActor
+    static func configureControls() {
+        func attributes(_ size: CGFloat, _ style: UIFont.TextStyle) -> [NSAttributedString.Key: Any] {
+            guard let face = UIFont(name: "LINESeedJPApp_TTF-Bold", size: size) else {
+                assertionFailure("Missing bundled LINE Seed JP Bold")
+                return [:]
+            }
+            return [.font: UIFontMetrics(forTextStyle: style).scaledFont(for: face)]
+        }
+
+        let navigation = UINavigationBar.appearance()
+        navigation.titleTextAttributes = attributes(17, .headline)
+        navigation.largeTitleTextAttributes = attributes(34, .largeTitle)
+        let barButtons = UIBarButtonItem.appearance()
+        let tabs = UITabBarItem.appearance()
+        let segments = UISegmentedControl.appearance()
+        barButtons.setTitleTextAttributes(attributes(16, .body), for: .normal)
+        for state: UIControl.State in [.normal, .selected] {
+            tabs.setTitleTextAttributes(attributes(10, .caption2), for: state)
+            segments.setTitleTextAttributes(attributes(13, .footnote), for: state)
+        }
+    }
+
     static func regular(_ size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
         .custom("LINESeedJPApp_TTF-Regular", size: size, relativeTo: style)
     }
