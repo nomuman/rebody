@@ -44,6 +44,7 @@
           </select>
         </label>
       </div>
+      <button type="button" id="pocket" hidden>続きからのメモを作る <span lang="en">· Pocket list</span></button>
       <ol id="exercises" aria-label="種目と回数">
         <li class="move"><span>ひざつきプッシュアップ</span><strong>5〜8回</strong></li>
         <li class="move"><span>デッドバグ</span><strong>左右6回</strong></li>
@@ -64,5 +65,20 @@
     </p>
   </main>
   <footer><a href="support.html#contact">お問い合わせ</a></footer>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <div class="sheetBar">
+      <button type="button" id="translate"></button>
+      <button type="button" id="closePocket" autofocus></button>
+    </div>
+    <h2 id="sheetTitle"></h2>
+    <p id="sheetHint"></p>
+    <p id="bookmark" role="status"></p>
+    <ol id="positions"></ol>
+    <div class="sheetBar">
+      <button type="button" id="restart"></button>
+      <button type="button" id="take"></button>
+    </div>
+    <p class="note" id="sheetNote"></p>
+  </dialog>
 </body>
 </html>
