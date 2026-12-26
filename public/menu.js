@@ -164,7 +164,7 @@ function readList(text) {
   for (const [i, line] of lines.entries()) {
     if (!/^\[([xX]| )\] /.test(line) || line.slice(4) !== rows[offset + i].line) return;
     if (line[1] !== " ") {
-      if (next !== offset + i) return;
+      if (next !== offset + i) return { gap: rows[next].line.split(" ")[0] };
       next++;
     }
   }
@@ -196,6 +196,10 @@ listFile.onchange = async () => {
   if (id !== loading) return;
   if (!result) {
     fileStatus.textContent = "元のメモと上からのチェック順を確認してください。 Check the original list and mark rows from the top.";
+    return;
+  }
+  if (result.gap) {
+    fileStatus.textContent = `最初の空欄は ${result.gap} です。ここより下のチェックを確認してください。 First unchecked move: ${result.gap}. Check the marks below it.`;
     return;
   }
   if (result.done) {

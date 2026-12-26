@@ -122,12 +122,16 @@ test("a saved suffix survives reload and only a checked prefix advances the book
   async function open(content) {
     await page.setInputFiles("#listFile", { name: "list.txt", mimeType: "text/plain", buffer: Buffer.from(content) });
   }
-  for (const invalid of [text.replace("2.3", "2.2"), text.replace("[ ] 2.3", "[x] 2.3"), "bad"]) {
+  for (const invalid of [text.replace("2.3", "2.2"), "bad"]) {
     await open(invalid);
     await page.waitForSelector("#fileStatus:not(:empty)");
     assert.match(await page.innerText("#fileStatus"), /Check the original/);
     assert.equal(await page.inputValue("#picker input:checked"), "2分");
   }
+  await open(text.replace("[ ] 2.3", "[x] 2.3"));
+  await page.waitForSelector("#fileStatus:not(:empty)");
+  assert.match(await page.innerText("#fileStatus"), /First unchecked move: 2\.2/);
+  assert.equal(await page.inputValue("#picker input:checked"), "2分");
   await open(text.replaceAll("[ ]", "[x]"));
   await page.waitForSelector("#fileStatus:not(:empty)");
   assert.match(await page.innerText("#fileStatus"), /All listed/);
